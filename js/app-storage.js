@@ -4,14 +4,14 @@
 //  - 같은 이미지는 한 번만 저장 (여러 세트가 같은 그림을 써도 한 벌)
 //  - 이 브라우저에만 남음. 브라우저의 사이트 데이터를 지우면 함께 사라짐
 
-import { isPixel, markPixel } from './pixel.js?v=20261222171728';
-import { setSampleLogo } from './app-logo.js?v=20261222171728';
-import { photoNote, setPhotoNote } from './photo-note.js?v=20261222171728';
-import { loadImage } from './render.js?v=20261222171728';
-import { dbName } from './space.js?v=20261222171728';
-import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261222171728';
-import { motionData, restoreMotion } from './motion-state.js?v=20261222171728';
-import { restoreVoice, voiceData } from './app-voice.js?v=20261222171728';
+import { isPixel, markPixel } from './pixel.js?v=20261222172503';
+import { setSampleLogo } from './app-logo.js?v=20261222172503';
+import { photoNote, setPhotoNote } from './photo-note.js?v=20261222172503';
+import { loadImage } from './render.js?v=20261222172503';
+import { dbName } from './space.js?v=20261222172503';
+import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261222172503';
+import { motionData, restoreMotion } from './motion-state.js?v=20261222172503';
+import { restoreVoice, voiceData } from './app-voice.js?v=20261222172503';
 
 const DB_NAME = new URLSearchParams(location.search).has('selftest') ? 'cardnews-selftest' : dbName('cardnews');
 const WORK_DELAY = 1500;
@@ -320,14 +320,18 @@ export async function openReview(job) {
 // ── 첫 화면 예시 ───────────────────────────────
 
 const SAMPLE_KEY = 'cardnews.sample'; // 지금 편집기에 예시가 열려 있음
-export const startSample = () => { setSampleLogo(null); store.set(SAMPLE_KEY, '1'); };
+const LOOK_KEY = 'cardnews.sampleLook'; // 예시를 열기 전 내 설정과 예시의 설정
+const lookOf = ({ settings, sizePreset, customW, customH }) => ({ settings, sizePreset, customW, customH });
+const savedLook = () => { try { return JSON.parse(store.get(LOOK_KEY) || 'null'); } catch { return null; } };
+export const startSample = () => store.set(SAMPLE_KEY, '1');
 
-/** 예시를 벗어날 때. 예시가 열려 있었으면 true */
+/** 예시를 벗어날 때. 예시가 열려 있었으면 { look } (look: 되돌릴 설정, 없으면 null) */
 export function endSample() {
-  const on = Boolean(store.get(SAMPLE_KEY));
+  const was = store.get(SAMPLE_KEY) ? { look: savedLook() } : null;
   store.del(SAMPLE_KEY);
+  store.del(LOOK_KEY);
   setSampleLogo(null);
-  return on;
+  return was;
 }
 
 /** 방금 예시 파일을 열고 새로고침된 것인지 (한 번만 true) */
@@ -340,6 +344,8 @@ export function justOpenedSample() {
 /** 예시 세트 파일을 보관함에 넣지 않고 바로 편집기로 열기 */
 export async function openSampleFile(file) {
   const { work, logo } = await readSetFile(file);
+  // 예시에서 예시로 넘어가도 처음의 내 설정을 기억
+  store.set(LOOK_KEY, JSON.stringify({ mine: savedLook()?.mine ?? lookOf(state), sample: lookOf(work.draft) }));
   clearTimeout(workTimer);
   touchListeners.delete(scheduleWorkSave);
   await put('meta', { ...work, setId: null }, 'work');

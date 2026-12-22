@@ -53,41 +53,5 @@ export const SAMPLES = [
     caption: '김장김치 원데이클래스에서 만나요.\n예시로 만든 가상의 행사입니다.',
     hashtags: ['#원데이클래스', '#김장'],
   },
-  {
-    label: '공감 이야기',
-    cover: 'classic',
-    art: () => canvas('#22263A', (x) => {
-      // 퇴근길 버스 창가
-      x.save();
-      x.beginPath(); x.roundRect(90, 170, 900, 700, 60); x.clip();
-      const sky = x.createLinearGradient(0, 170, 0, 870);
-      sky.addColorStop(0, '#4A4A7A'); sky.addColorStop(0.55, '#E0775B'); sky.addColorStop(1, '#F7C27A');
-      x.fillStyle = sky; x.fillRect(90, 170, 900, 700);
-      dot(x, '#FFE9B0', 330, 620, 80);
-      [[90, 640, 130], [220, 700, 110], [330, 590, 120], [450, 680, 150], [600, 560, 110], [710, 650, 140], [850, 600, 140]].forEach(([left, top, w], i) => {
-        box(x, i % 2 ? '#3B3558' : '#2E2B4A', left, top, w, 300);
-        for (let r = 0; r < 3; r++) if ((i + r) % 2) box(x, '#FFE45C', left + 28 + (r % 2) * 36, top + 36 + r * 52, 22, 26);
-      });
-      x.restore();
-      // 창가에 앉은 사람 (뒷모습)
-      round(x, '#141725', 610, 690, 330, 420, 110);
-      dot(x, '#141725', 765, 590, 105);
-      // 손잡이
-      box(x, '#141725', 0, 96, W, 22);
-      x.strokeStyle = '#F6F2EB'; x.lineWidth = 16;
-      [210, 470].forEach((cx) => { box(x, '#F6F2EB', cx - 7, 110, 14, 100); x.beginPath(); x.arc(cx, 254, 44, 0, Math.PI * 2); x.stroke(); });
-    }),
-    title: '어른은 언제\n퇴근하나요',
-    alts: ['오늘도 괜찮은 척\n잘하고 왔나요'],
-    slides: [
-      slide('여섯 시에 회사를 나왔는데\n아직 퇴근을 못 한 기분이에요.'),
-      slide('엄마 전화엔 "밥 먹었지",\n친구 연락엔 "별일 없어".'),
-      slide('괜찮은 척에는\n==야근 수당==도 없는데 말이에요.'),
-      slide('집에 와서 불도 안 켜고\n한참을 앉아 있었어요.'),
-      slide('누구에게도 괜찮지 않아도 되는 ==십 분==.\n어른은 그때 퇴근하나 봐요.'),
-    ],
-    cta: '오늘도 어른 하느라\n==수고했어요==',
-    caption: '오늘은 몇 시에 퇴근하셨나요?\n회사 말고, 어른이요.',
-    hashtags: ['#퇴근길', '#공감글'],
-  },
+  { label: '공감 이야기', count: 7, file: 'assets/samples/story.cardset', thumb: 'assets/samples/story.webp' },
 ];

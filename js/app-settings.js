@@ -1,15 +1,15 @@
 // 설정 서랍: API 키 · 모델/품질 · 사이즈 · 폰트 · 정렬 · 브랜드 컬러
 
-import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222171728';
-import { qualityOptionsFor } from './pricing.js?v=20261222171728';
-import { contrastText } from './render.js?v=20261222171728';
-import { fontById, fontStack } from './fonts.js?v=20261222171728';
-import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222171728';
-import { changed } from './app-ui.js?v=20261222171728';
-import { scheduleRender } from './app-cards.js?v=20261222171728';
-import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222171728';
-import { downloadZip } from './app-export.js?v=20261222171728';
-import { initCaption, initCompose } from './app-compose.js?v=20261222171728';
+import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222172503';
+import { qualityOptionsFor } from './pricing.js?v=20261222172503';
+import { contrastText } from './render.js?v=20261222172503';
+import { fontById, fontStack } from './fonts.js?v=20261222172503';
+import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222172503';
+import { changed } from './app-ui.js?v=20261222172503';
+import { scheduleRender } from './app-cards.js?v=20261222172503';
+import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222172503';
+import { downloadZip } from './app-export.js?v=20261222172503';
+import { initCaption, initCompose } from './app-compose.js?v=20261222172503';
 
 // ── 이미지 톤 메뉴 (이미지 생성 버튼 옆) ──
 
@@ -30,6 +30,8 @@ function toggleTone(open = $('tonePanel').hidden) {
   if (over > 0) panel.style.left = `${-over}px`;
 }
 
+let syncTone = () => {};
+
 function initToneMenu() {
   const radios = (name, list) => list.map((o) => `<label><input type="radio" name="${name}" value="${o.id}"><span>${o.label}</span></label>`).join('');
   $('imageStyle').innerHTML = radios('imageStyle', IMAGE_STYLES);
@@ -48,6 +50,7 @@ function initToneMenu() {
     $('spotColor').disabled = !custom;
     $('refNote').textContent = strength.note;
   };
+  syncTone = sync;
   sync();
   $('imageStyle').addEventListener('change', (e) => { state.settings.imageStyle = e.target.value; sync(); changed(); });
   $('spotRow').addEventListener('change', (e) => {
@@ -173,6 +176,35 @@ export function initEditor() {
   $('generate').addEventListener('click', () => generate(pendingSlides()));
   $('redrawAll').addEventListener('click', redrawAll);
   $('downloadZip').addEventListener('click', downloadZip);
+}
+
+/** 예시가 바꿔 놓은 설정을 내 설정으로 되돌림. 예시를 연 뒤 직접 바꾼 값은 그대로 둠 */
+export function restoreLook(look) {
+  if (!look?.mine || !look.sample) return;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const back = (now, sample, mine) => {
+    for (const k of Object.keys(sample ?? {})) if (k !== 'settings' && k in (mine ?? {}) && same(now[k], sample[k])) now[k] = mine[k];
+  };
+  back(state, look.sample, look.mine);
+  back(state.settings, look.sample.settings, look.mine.settings);
+  const s = state.settings;
+  $('sizePreset').value = state.sizePreset;
+  $('customW').value = state.customW;
+  $('customH').value = state.customH;
+  $('customSize').hidden = state.sizePreset !== 'custom';
+  $('titleFont').value = s.titleFont;
+  $('bodyFont').value = s.bodyFont;
+  $('coverHigh').checked = s.coverHigh;
+  $('bodyImages').checked = s.bodyImages;
+  const known = MODEL_OPTIONS.some((m) => m.id === s.model);
+  $('modelSelect').value = known ? s.model : '__custom__';
+  $('model').value = known ? '' : s.model;
+  $('model').hidden = known;
+  refreshQualityOptions();
+  updateAlignButtons();
+  updateFontSample();
+  syncBrandColors();
+  syncTone();
 }
 
 /** 모델에 맞는 품질 목록으로 바꾸고, 지원하지 않는 값이면 medium 으로 */
