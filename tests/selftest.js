@@ -1,6 +1,11 @@
 // 카드뉴스 공장 자체 검사: 카드 그림(픽셀 해시) + 기능 점검을 자동으로 돌리고 결과를 한 줄로 요약.
 // 실제 OpenAI 호출은 하지 않고 가짜 응답을 씁니다.
 
+import { dbName, isLabPath, LAB, storeKey } from '../js/space.js';
+
+// 검사는 저장소를 비웠다 되돌리므로 실제 사이트에서는 돌리지 않음
+if (!['localhost', '127.0.0.1'].includes(location.hostname)) throw new Error('자체 검사는 내 컴퓨터에서만 돌립니다.');
+
 const RECORD = new URLSearchParams(location.search).has('record');
 const frame = document.getElementById('app');
 const logEl = document.getElementById('log');
@@ -75,7 +80,7 @@ async function openApp(state) {
   // (검사 동작은 스크립트로 직접 이벤트를 보내서 영향 없음)
   frame.style.pointerEvents = 'none';
   localStorage.clear();
-  localStorage.setItem('cardnews.draft.v1', JSON.stringify(state));
+  localStorage.setItem(storeKey('cardnews.draft.v1'), JSON.stringify(state));
   resetTestDb();
   frame.src = `../index.html?selftest=${Date.now()}`;
   await new Promise((r) => { frame.onload = r; });
@@ -262,7 +267,7 @@ const CHECKS = [
     inp.value = '테스트 출처';
     inp.dispatchEvent(new win.Event('input'));
     await settle(win, 500);
-    return JSON.parse(win.localStorage.getItem('cardnews.draft.v1')).bodies[3].credit;
+    return JSON.parse(win.localStorage.getItem(storeKey('cardnews.draft.v1'))).bodies[3].credit;
   }],
   ['사진 넣기·빼기·크기', async (win, doc) => {
     const card = doc.querySelector('[data-id="body-1"]');
@@ -485,7 +490,7 @@ const CHECKS = [
     inp.files = dt.files;
     inp.dispatchEvent(new win.Event('change'));
     await settle(win, 600);
-    const saved = win.localStorage.getItem('cardnews.logo') ?? '';
+    const saved = win.localStorage.getItem(storeKey('cardnews.logo')) ?? '';
     const img = new win.Image();
     img.src = saved;
     await img.decode();
@@ -499,7 +504,7 @@ const CHECKS = [
     const drawn = card.querySelector('canvas').toDataURL() !== before;
     card.querySelector('[data-act="logo-clear"]').click();
     await settle(win, 300);
-    const cleared = !win.localStorage.getItem('cardnews.logo') && card.querySelector('[data-act="logo-clear"]').hidden;
+    const cleared = !win.localStorage.getItem(storeKey('cardnews.logo')) && card.querySelector('[data-act="logo-clear"]').hidden;
     return `rows=${others} size=${img.width}x${img.height} 모서리투명=${corner === 0} 가운데=${center} 카드반영=${drawn} 빼기=${cleared}`;
   }],
   ['되돌리기·다시 하기', async (win, doc) => {
@@ -840,6 +845,37 @@ const CHECKS = [
     S.state.cover.typo = L.normalizeTypo(null);
     await pick(before);
     return `메뉴=${hidden && shown && row.hidden} 버튼=${label} 오림=${img.naturalWidth}x${img.naturalHeight} 이동=${dy} 칠=${inks.join('/')} 어둡게=${corner}`;
+  }],
+  ['저장 공간 구분', async (win) => {
+    const paths = ['/carousel-factory/', '/carousel-factory-preview/', '/carousel-factory-lab/', '/carousel-factory-lab/index.html'].map((p) => (isLabPath(p) ? '실험실' : '메인')).join(',');
+    const keys = Object.keys(win.localStorage);
+    const own = keys.length > 0 && keys.every((k) => k.startsWith('lab:') === LAB);
+    return `${paths} | ${storeKey('k', false)} ${storeKey('k', true)} ${dbName('cardnews', false)} ${dbName('cardnews', true)} | 섞임없음=${own}`;
+  }],
+  ['키 입력 창', async (win, doc) => {
+    const $ = (id) => doc.getElementById(id);
+    $('clearKey').click();
+    $('redrawAll').click();
+    await settle(win, 200);
+    const asked = $('keyDialog').open;
+    $('keyInput').value = 'abc';
+    $('keySave').click();
+    const refused = $('keyDialog').open && !$('keyError').hidden;
+    $('keyLater').click();
+    await settle(win, 200);
+    return `뜸=${asked} 잘못된키=${refused} 나중에=${!$('keyDialog').open} 저장안됨=${!win.localStorage.getItem(storeKey('cardnews.apiKey'))}`;
+  }],
+  ['첫 화면과 예시', async (win, doc) => {
+    const $ = (id) => doc.getElementById(id);
+    const start = $('welcome').hidden;
+    $('homeLogo').click();
+    await settle(win, 200);
+    const home = !$('welcome').hidden && !$('welcomeBack').hidden && $('welcomeBlank').hidden;
+    const samples = doc.querySelectorAll('.sample');
+    samples[2].click();
+    await settle(win, 800);
+    const cards = doc.querySelectorAll('.slide-card');
+    return `작업있으면숨김=${start} 다시보기=${home} 예시=${samples.length} 연뒤=${$('welcome').hidden} 장수=${cards.length}`;
   }],
 ];
 

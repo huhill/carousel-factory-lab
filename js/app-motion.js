@@ -1,22 +1,23 @@
 // 모션그래픽 릴스 화면: 대본 만들기 → 확인·수정 → 그림·음성 만들기 → 미리보기 → MP4
 //  카드뉴스 그림은 그대로 두고, 릴스용 조각 그림(소품 시트 2장 + 빈 배경 2장)을 따로 그림
 
-import { VOICE_MODEL } from './config.js?v=20261222142836';
-import { loadGlyphs } from './fonts.js?v=20261222142836';
-import { extractPalette } from './palette.js?v=20261222142836';
-import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, recordUsage } from './pricing.js?v=20261222142836';
-import { getProvider } from './providers/index.js?v=20261222142836';
-import { sameness, speak } from './providers/openai-voice.js?v=20261222142836';
-import { loadImage, plainText } from './render.js?v=20261222142836';
-import { $, currentFonts, currentModel, hasContent, checkedText, slides, spotColor, state, touched } from './app-state.js?v=20261222142836';
-import { notify } from './app-ui.js?v=20261222142836';
-import { updateActions } from './app-generate.js?v=20261222142836';
-import { trackOf, usdFromUsage, voiceChoice, voiceUsdForChars } from './app-voice.js?v=20261222142836';
-import { motion } from './motion-state.js?v=20261222142836';
-import { SCENE_TYPES, sceneText, writeMotionScript } from './motion-script.js?v=20261222142836';
-import { backdropPrompt, SHEET_CELLS, sheetPrompt, splitSheet } from './motion-assets.js?v=20261222142836';
-import { buildAudio, createStage, stageText } from './motion-stage.js?v=20261222142836';
-import { AUDIO_RATE, encodeVideo, H, W } from './reel-encode.js?v=20261222142836';
+import { VOICE_MODEL } from './config.js?v=20261222144702';
+import { loadGlyphs } from './fonts.js?v=20261222144702';
+import { extractPalette } from './palette.js?v=20261222144702';
+import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, recordUsage } from './pricing.js?v=20261222144702';
+import { getProvider } from './providers/index.js?v=20261222144702';
+import { sameness, speak } from './providers/openai-voice.js?v=20261222144702';
+import { loadImage, plainText } from './render.js?v=20261222144702';
+import { $, currentFonts, currentModel, hasContent, checkedText, slides, spotColor, state, touched } from './app-state.js?v=20261222144702';
+import { notify } from './app-ui.js?v=20261222144702';
+import { updateActions } from './app-generate.js?v=20261222144702';
+import { trackOf, usdFromUsage, voiceChoice, voiceUsdForChars } from './app-voice.js?v=20261222144702';
+import { motion } from './motion-state.js?v=20261222144702';
+import { requireKey } from './app-key.js?v=20261222144702';
+import { SCENE_TYPES, sceneText, writeMotionScript } from './motion-script.js?v=20261222144702';
+import { backdropPrompt, SHEET_CELLS, sheetPrompt, splitSheet } from './motion-assets.js?v=20261222144702';
+import { buildAudio, createStage, stageText } from './motion-stage.js?v=20261222144702';
+import { AUDIO_RATE, encodeVideo, H, W } from './reel-encode.js?v=20261222144702';
 
 const IMAGES = [['sheet1', '소품 1'], ['sheet2', '소품 2'], ['A', '배경 A'], ['B', '배경 B']];
 const QUALITY = 'medium';
@@ -115,14 +116,8 @@ function showError(e) {
   $('motionError').hidden = !e;
 }
 
-function needKey() {
-  if (state.apiKey) return false;
-  showError('설정에서 OpenAI API 키를 먼저 입력하세요.');
-  return true;
-}
-
 async function makeScript() {
-  if (busy.size || needKey()) return;
+  if (busy.size || !(await requireKey())) return;
   const cards = cardTexts();
   if (cards.length < 2 && $('motionSource').value.trim().length < 30) return showError('카드 글이나 원문을 먼저 넣어주세요.');
   if (Object.keys(motion.images).length && !window.confirm('대본을 다시 만들면 지금 릴스 그림도 새로 그려야 해요. 다시 만들까요?')) return;
@@ -151,7 +146,7 @@ async function makeScript() {
 
 /** 빠진 그림과 음성만 만듦. 일부가 실패해도 나머지는 남기고, 다시 누르면 실패한 것만 다시 */
 async function makeAssets() {
-  if (busy.size || needKey()) return;
+  if (busy.size || !(await requireKey())) return;
   stopMotionPreview();
   showError(null);
   busy.add('make');
@@ -169,7 +164,7 @@ async function makeAssets() {
 }
 
 async function redraw(name) {
-  if (busy.size || needKey()) return;
+  if (busy.size || !(await requireKey())) return;
   stopMotionPreview();
   showError(null);
   busy.add(name);

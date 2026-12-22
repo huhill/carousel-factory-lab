@@ -1,13 +1,13 @@
 // 캔버스 렌더러: 슬라이드 하나를 지정 해상도로 그립니다.
 // 모든 수치는 1080px 기준으로 잡고 짧은 변 길이에 비례해 축소/확대합니다.
 
-import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261222142836';
-import { fontStack } from './fonts.js?v=20261222142836';
-import { isPixel } from './pixel.js?v=20261222142836';
-import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261222142836';
-import { paintedLettering } from './letter-paint.js?v=20261222142836';
-import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261222142836';
-import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261222142836';
+import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261222144702';
+import { fontStack } from './fonts.js?v=20261222144702';
+import { isPixel } from './pixel.js?v=20261222144702';
+import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261222144702';
+import { paintedLettering } from './letter-paint.js?v=20261222144702';
+import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261222144702';
+import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261222144702';
 
 /** 이번 렌더의 색: config 의 브랜드 색 + 설정에서 바꾼 색 */
 let C = { ...BRAND.colors };
@@ -16,7 +16,7 @@ let C = { ...BRAND.colors };
 export const PLACEHOLDERS = {
   title: '썸네일 타이틀을 입력하세요',
   body: '본문을 입력하세요',
-  cta: 'CTA 문구를 입력하세요',
+  cta: '마지막 문구를 입력하세요',
   image: '이미지 생성 전',
 };
 

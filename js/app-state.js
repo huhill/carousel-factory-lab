@@ -1,6 +1,6 @@
 // 상태 · 저장 · 장 목록 · 색/톤 계산 (다른 모듈이 공통으로 쓰는 값)
 
-import { isPixel } from './pixel.js?v=20261222142836';
+import { isPixel } from './pixel.js?v=20261222144702';
 import {
   BRAND,
   DEFAULT_BODY_COUNT,
@@ -9,12 +9,13 @@ import {
   SIZE_LIMIT,
   SIZE_PRESETS,
   SLIDE_LAYOUTS, COVER_LAYOUTS,
-} from './config.js?v=20261222142836';
-import { contrastText } from './render.js?v=20261222142836';
-import { normalizeTypo, pickedStyle } from './lettering.js?v=20261222142836';
-import { readOrigin } from './compose.js?v=20261222142836';
-import { readIssues } from './fact-check.js?v=20261222142836';
-import { fontById } from './fonts.js?v=20261222142836';
+} from './config.js?v=20261222144702';
+import { contrastText } from './render.js?v=20261222144702';
+import { normalizeTypo, pickedStyle } from './lettering.js?v=20261222144702';
+import { readOrigin } from './compose.js?v=20261222144702';
+import { storeKey } from './space.js?v=20261222144702';
+import { readIssues } from './fact-check.js?v=20261222144702';
+import { fontById } from './fonts.js?v=20261222144702';
 
 export const $ = (id) => document.getElementById(id);
 export const DRAFT_KEY = 'cardnews.draft.v1';
@@ -22,9 +23,9 @@ export const API_KEY_KEY = 'cardnews.apiKey';
 
 // localStorage 는 막혀 있을 수 있으므로 항상 try/catch
 export const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* 무시 */ } },
-  del(k) { try { localStorage.removeItem(k); } catch { /* 무시 */ } },
+  get(k) { try { return localStorage.getItem(storeKey(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(storeKey(k), v); } catch { /* 무시 */ } },
+  del(k) { try { localStorage.removeItem(storeKey(k)); } catch { /* 무시 */ } },
 };
 
 export let uid = 0;
@@ -200,7 +201,7 @@ export function slides() {
       textPos: b.textPos ?? 'bottom', textStyle: b.textStyle ?? 'shadow',
     })),
     {
-      kind: 'cta', slot: state.ctaSlot, label: `#${total} CTA`, layout: state.ctaLayout, text: state.cta, account: state.ctaAccount,
+      kind: 'cta', slot: state.ctaSlot, label: `#${total} 끝 장`, layout: state.ctaLayout, text: state.cta, account: state.ctaAccount,
       image: state.ctaSlot.image, focus: state.ctaSlot.focus,
     },
   ];

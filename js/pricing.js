@@ -3,17 +3,19 @@
 //  - 예상 비용: 같은 모델·품질·사이즈의 실측 평균, 없으면 config 의 추정치
 //  - 누적 사용액: 이 브라우저에서 생성한 실제 비용 합계
 
-import { MODEL_PRICES, PRICE_ESTIMATE, QUALITY_OPTIONS, USD_KRW } from './config.js?v=20261222142836';
+import { MODEL_PRICES, PRICE_ESTIMATE, QUALITY_OPTIONS, USD_KRW } from './config.js?v=20261222144702';
+
+import { storeKey } from './space.js?v=20261222144702';
 
 const HISTORY_KEY = 'cardnews.usageHistory.v1';
 const SPEND_KEY = 'cardnews.spend.v1';
 const HISTORY_CAP = 20; // 최근 20회 정도의 평균만 반영
 
 const read = (key, fallback) => {
-  try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch { return fallback; }
+  try { return JSON.parse(localStorage.getItem(storeKey(key)) || 'null') ?? fallback; } catch { return fallback; }
 };
 const write = (key, value) => {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 저장 불가 시 무시 */ }
+  try { localStorage.setItem(storeKey(key), JSON.stringify(value)); } catch { /* 저장 불가 시 무시 */ }
 };
 
 function byPrefix(table, model) {

@@ -1,15 +1,15 @@
 // 설정 서랍: API 키 · 모델/품질 · 사이즈 · 폰트 · 정렬 · 브랜드 컬러
 
-import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222142836';
-import { qualityOptionsFor } from './pricing.js?v=20261222142836';
-import { contrastText } from './render.js?v=20261222142836';
-import { fontById, fontStack } from './fonts.js?v=20261222142836';
-import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222142836';
-import { changed } from './app-ui.js?v=20261222142836';
-import { scheduleRender } from './app-cards.js?v=20261222142836';
-import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222142836';
-import { downloadZip } from './app-export.js?v=20261222142836';
-import { initCaption, initCompose } from './app-compose.js?v=20261222142836';
+import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222144702';
+import { qualityOptionsFor } from './pricing.js?v=20261222144702';
+import { contrastText } from './render.js?v=20261222144702';
+import { fontById, fontStack } from './fonts.js?v=20261222144702';
+import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222144702';
+import { changed } from './app-ui.js?v=20261222144702';
+import { scheduleRender } from './app-cards.js?v=20261222144702';
+import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222144702';
+import { downloadZip } from './app-export.js?v=20261222144702';
+import { initCaption, initCompose } from './app-compose.js?v=20261222144702';
 
 // ── 이미지 톤 메뉴 (이미지 생성 버튼 옆) ──
 
@@ -168,7 +168,6 @@ export function initEditor() {
   initToneMenu();
   $('bodyImages').checked = state.settings.bodyImages;
   $('bodyImages').addEventListener('change', () => { state.settings.bodyImages = $('bodyImages').checked; changed(); });
-  if (!state.apiKey) toggleSettings(true);
   updateKeyState();
 
   $('generate').addEventListener('click', () => generate(pendingSlides()));
@@ -181,7 +180,7 @@ export function refreshQualityOptions() {
   const sel = $('quality');
   const options = qualityOptionsFor(currentModel());
   sel.innerHTML = options
-    .map((q) => `<option value="${q}">${HEAVY_QUALITIES.includes(q) ? `${q} (토큰 사용량 높음)` : q}</option>`)
+    .map((q) => `<option value="${q}">${QUALITY_LABELS[q] ?? q}${HEAVY_QUALITIES.includes(q) ? ' (비용 많이 듦)' : ''}</option>`)
     .join('');
   if (!options.includes(state.settings.quality)) {
     state.settings.quality = options.includes('medium') ? 'medium' : options[0];
@@ -190,6 +189,7 @@ export function refreshQualityOptions() {
   updateQualityNote();
 }
 
+const QUALITY_LABELS = { auto: '자동', low: '낮음', medium: '보통', high: '높음', xhigh: '아주 높음', max: '최고' };
 export const HEAVY_QUALITIES = ['xhigh', 'max'];
 
 export function updateQualityNote() {
@@ -310,6 +310,6 @@ export function toggleSettings(force) {
 
 export function updateKeyState() {
   const el = $('keyState');
-  el.textContent = state.apiKey ? '· 키 입력됨' : '· 키 필요';
+  el.textContent = state.apiKey ? '· AI 연결됨' : '';
   el.classList.toggle('ok', Boolean(state.apiKey));
 }

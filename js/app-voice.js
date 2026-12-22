@@ -3,14 +3,15 @@
 //  - 만든 음성은 메모리에 보관. 대본·목소리·말투가 그대로면 다시 만들지 않음 (비용 절약)
 //  - 읽은 문장을 원문과 비교해서 많이 다르면 '확인 필요' 표시
 
-import { VOICE_LABELS, VOICE_MODEL, VOICE_STYLES, VOICES } from './config.js?v=20261222142836';
-import { plainText } from './render.js?v=20261222142836';
-import { $, slides, state, touched } from './app-state.js?v=20261222142836';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222142836';
-import { notify } from './app-ui.js?v=20261222142836';
-import { updateActions } from './app-generate.js?v=20261222142836';
-import { sameness, speak } from './providers/openai-voice.js?v=20261222142836';
-import { shortenPauses } from './voice-align.js?v=20261222142836';
+import { VOICE_LABELS, VOICE_MODEL, VOICE_STYLES, VOICES } from './config.js?v=20261222144702';
+import { plainText } from './render.js?v=20261222144702';
+import { $, slides, state, touched } from './app-state.js?v=20261222144702';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222144702';
+import { notify } from './app-ui.js?v=20261222144702';
+import { requireKey } from './app-key.js?v=20261222144702';
+import { updateActions } from './app-generate.js?v=20261222144702';
+import { sameness, speak } from './providers/openai-voice.js?v=20261222144702';
+import { shortenPauses } from './voice-align.js?v=20261222144702';
 
 const MATCH_OK = 0.9; // 이보다 덜 같으면 확인 필요
 let changed = () => {}; // 릴스 미리보기·예상 길이 다시 계산
@@ -243,7 +244,7 @@ export function renderVoicePanel() {
     const row = document.createElement('div');
     row.className = 'voice-row';
     const st = statusOf(sl);
-    const label = sl.kind === 'cover' ? '#1 썸네일' : sl.kind === 'cta' ? `#${list.length} CTA` : `#${sl.index}`;
+    const label = sl.kind === 'cover' ? '#1 썸네일' : sl.kind === 'cta' ? `#${list.length} 끝 장` : `#${sl.index}`;
     let status = LABELS[st.state] ?? '';
     if (st.a) {
       const sec = (st.a.samples.length / st.a.rate).toFixed(1);
@@ -289,7 +290,7 @@ export function renderVoicePanel() {
 
 async function makeVoices(list = needsVoice()) {
   if (voice.busy || !list.length) return;
-  if (!state.apiKey) return notify('설정에서 OpenAI API 키를 먼저 입력하세요.', 'error');
+  if (!(await requireKey()) || voice.busy) return;
   voice.busy = true;
   $('voiceError').hidden = true;
   renderVoicePanel();

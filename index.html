@@ -8,25 +8,45 @@
   <title>카드뉴스 공장</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="css/style.css?v=20261222142836">
+  <link rel="stylesheet" href="css/style.css?v=20261222144702">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
-  <script type="module" src="js/app.js?v=20261222142836"></script>
+  <script type="module" src="js/app.js?v=20261222144702"></script>
 </head>
 <body>
   <header class="topbar">
     <h1 class="site-logo">
-      <img src="assets/site-logo.webp" alt="카드뉴스 공장" width="300" height="240">
+      <button type="button" class="link" id="homeLogo" title="처음 화면 보기"><img src="assets/site-logo.webp" alt="카드뉴스 공장 처음 화면" width="300" height="240"></button>
     </h1>
+    <span class="lab-badge" id="labBadge" hidden>실험실<span class="lab-more"> · 보관함과 키가 따로예요</span></span>
   </header>
 
   <main class="workspace">
+    <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
+      <h2 id="welcomeTitle">글을 붙여넣으면 카드뉴스가 됩니다</h2>
+      <p class="welcome-sub">글, 그림, 캡션, 릴스까지 한 번에</p>
+      <div class="welcome-box">
+        <textarea id="welcomeSource" rows="5" aria-label="원문" placeholder="기사, 책 내용, 보도자료를 붙여넣으세요"></textarea>
+        <p class="notice error" id="welcomeError" hidden>원문을 30자 이상 붙여넣어 주세요.</p>
+        <div class="welcome-actions">
+          <button type="button" class="primary" id="welcomeMake">카드뉴스 만들기</button>
+          <button type="button" class="ghost" id="welcomeBack" hidden>작업으로 돌아가기</button>
+          <button type="button" class="ghost" id="welcomeBlank">빈 카드로 시작</button>
+          <button type="button" class="ghost" id="welcomeLibrary">보관함</button>
+        </div>
+      </div>
+      <h3>예시를 눌러 직접 고쳐 보세요</h3>
+      <div class="welcome-samples" id="welcomeSamples"></div>
+    </section>
     <div class="actions">
       <span class="history-btns">
         <button type="button" id="undoBtn" class="ghost" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" disabled>↶</button>
         <button type="button" id="redoBtn" class="ghost" title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기" disabled>↷</button>
       </span>
+      <div class="step" role="group" aria-label="1 글"><span class="step-name"><b>1</b> 글</span>
       <button type="button" id="composeOpen" class="ghost compose-open">원문으로 구성</button>
-      <button type="button" id="autoOpen" class="ghost compose-open">자동 제작</button>
+      <button type="button" id="autoOpen" class="ghost compose-open">여러 개 자동 제작</button>
+      </div>
+      <div class="step" role="group" aria-label="2 그림"><span class="step-name"><b>2</b> 그림</span>
       <button type="button" id="generate" class="primary">이미지 생성</button>
       <button type="button" id="redrawAll" class="ghost" hidden>전부 다시 그리기</button>
       <span class="tone-menu" id="toneMenu">
@@ -49,19 +69,23 @@
           <small class="hint">기준은 카드에서 '톤 기준'을 체크한 이미지이고, 없으면 처음 생성된 AI 이미지입니다. 직접 넣은 사진이 기준이면 강·중 모두 느낌만 가볍게 반영합니다(사진마다 처음 한 번 약 5원).</small>
         </div>
       </span>
-      <span class="cost" id="cost"></span>
+      </div>
+      <div class="step" role="group" aria-label="3 내보내기"><span class="step-name"><b>3</b> 내보내기</span>
+      <button type="button" id="downloadZip">ZIP 다운로드</button>
+      <button type="button" id="reelsOpen" class="ghost reels-open">릴스 만들기</button>
+      </div>
       <span class="spacer"></span>
+      <button type="button" id="libraryOpen" class="ghost">보관함</button>
       <button type="button" id="settingsToggle" class="ghost" aria-expanded="false" aria-controls="settingsDrawer">
         설정 <span class="key-state" id="keyState"></span>
       </button>
-      <button type="button" id="reelsOpen" class="ghost reels-open">릴스 만들기</button>
-      <button type="button" id="downloadZip">ZIP 다운로드</button>
-      <button type="button" id="libraryOpen" class="ghost">보관함</button>
       <div class="tone-strip" id="toneStrip" hidden>
         <span id="toneLabel"></span>
         <span class="chips" id="toneChips"></span>
       </div>
       <div class="spend" id="spend">
+        <span class="cost" id="cost"></span>
+        <span class="spacer"></span>
         <span id="spendTotal"></span>
       </div>
       <section class="settings-drawer" id="settingsDrawer" aria-label="설정" hidden>
@@ -70,42 +94,15 @@
       </button>
       <div class="settings-col">
       <div class="panel">
-        <h2>API · 이미지</h2>
-        <label class="field">
-          <span>OpenAI API 키</span>
-          <div class="row">
-            <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
-            <button type="button" id="clearKey" class="ghost">지우기</button>
-          </div>
-          <small>이 브라우저에만 저장되고 OpenAI 외에는 전송되지 않습니다.</small>
-        </label>
-        <div class="grid2">
-          <label class="field">
-            <span>이미지 모델</span>
-            <select id="modelSelect"></select>
-            <input id="model" spellcheck="false" placeholder="모델명 입력" hidden>
-          </label>
-          <label class="field">
-            <span>기본 품질</span>
-            <select id="quality"></select>
-            <small class="quality-note" id="qualityNote" hidden>토큰 사용량 높음 · 장당 비용이 크게 늘 수 있어요</small>
-          </label>
-        </div>
-        <label class="check"><input type="checkbox" id="coverHigh"> 썸네일은 최소 High 품질로 생성</label>
-        <label class="check"><input type="checkbox" id="bodyImages"> 본문 장에도 이미지 넣기</label>
-      </div>
-
-      <div class="panel">
         <div class="panel-head">
-          <h2>브랜드 컬러</h2>
+          <h2>카드 색</h2>
           <button type="button" class="link" id="resetColors">기본값으로</button>
         </div>
         <div class="brand-colors" id="brandColors"></div>
       </div>
-      </div>
-      <div class="settings-col">
+
       <div class="panel">
-        <h2>사이즈</h2>
+        <h2>크기</h2>
         <select id="sizePreset"></select>
         <div class="row size-custom" id="customSize" hidden>
           <input type="number" id="customW" inputmode="numeric"> <span>×</span>
@@ -118,10 +115,29 @@
       </div>
 
       <div class="panel">
-        <h2>폰트</h2>
+        <h2>그림</h2>
         <div class="grid2">
           <label class="field">
-            <span>제목 · CTA</span>
+            <span>그림 모델</span>
+            <select id="modelSelect"></select>
+            <input id="model" spellcheck="false" placeholder="모델명 입력" hidden>
+          </label>
+          <label class="field">
+            <span>그림 품질</span>
+            <select id="quality"></select>
+            <small class="quality-note" id="qualityNote" hidden>장당 비용이 크게 늘 수 있어요</small>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="coverHigh"> 썸네일은 항상 높은 품질로</label>
+        <label class="check"><input type="checkbox" id="bodyImages"> 본문 장에도 그림 넣기</label>
+      </div>
+      </div>
+      <div class="settings-col">
+      <div class="panel">
+        <h2>글꼴</h2>
+        <div class="grid2">
+          <label class="field">
+            <span>제목 · 끝 장</span>
             <select id="titleFont"></select>
           </label>
           <label class="field">
@@ -148,8 +164,8 @@
             </div>
           </div>
           <div class="align-row">
-            <span>CTA</span>
-            <div class="seg" role="radiogroup" aria-label="CTA 정렬" data-key="cta">
+            <span>끝 장</span>
+            <div class="seg" role="radiogroup" aria-label="끝 장 정렬" data-key="cta">
               <button type="button" role="radio" data-align="left" title="좌측 정렬" aria-label="좌측 정렬"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h8M2 12h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
               <button type="button" role="radio" data-align="center" title="중앙 정렬" aria-label="중앙 정렬"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M4 8h8M3 12h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
               <button type="button" role="radio" data-align="right" title="우측 정렬" aria-label="우측 정렬"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M6 8h8M4 12h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
@@ -164,6 +180,18 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="panel">
+        <h2>AI 연결</h2>
+        <label class="field">
+          <span>OpenAI API 키</span>
+          <div class="row">
+            <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" spellcheck="false">
+            <button type="button" id="clearKey" class="ghost">지우기</button>
+          </div>
+          <small>이 브라우저에만 저장되고 OpenAI 외에는 전송되지 않습니다.</small>
+        </label>
       </div>
       </div>
       </section>
@@ -328,6 +356,8 @@
         <small class="hint">고른 요즘 장면을 이야기에서 가장 힘이 센 자리에 넣어요. AI 후보를 찾거나 직접 적을 수 있어요 (각 약 5원)</small>
       </div>
       <div class="modern-links" id="composeLinks" hidden></div>
+      <details class="compose-more">
+        <summary>장 수·말투 고르기</summary>
       <div class="grid2">
         <label class="field">
           <span>본문 장 수</span>
@@ -348,6 +378,7 @@
         </label>
       </div>
       <label class="check"><input type="checkbox" id="composeSchedule" checked> 행사·공지 글에 일정 정보가 있으면 일정 공지 장 만들기</label>
+      </details>
       <p class="hint compose-note">썸네일 타이틀, 본문, 마지막 장 문구, 인스타 캡션을 한 번에 씁니다. 지금 카드의 글은 새 내용으로 바뀌고, 썸네일 이미지는 그대로 둡니다. 원문과 안 맞는 숫자·인용은 '확인 필요'로 표시합니다. 비용은 생각 깊이에 따라 약 10~40원이에요.</p>
       <p class="notice error" id="composeError" hidden></p>
       <button type="button" class="primary wide" id="composeRun">카드 만들기</button>
@@ -368,6 +399,28 @@
       <button type="button" class="primary wide" id="autoRun">만들기 시작</button>
       <h3 class="auto-title" id="autoJobsTitle" hidden>진행 목록</h3>
       <ul class="set-list" id="autoList"></ul>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="keyDialog" aria-labelledby="keyDialogTitle">
+    <div class="sheet-head">
+      <h2 id="keyDialogTitle">OpenAI 키를 연결하세요</h2>
+      <button type="button" class="ghost" id="keyLater">나중에</button>
+    </div>
+    <div class="sheet-body key-body">
+      <p>AI 사용료는 OpenAI에 직접 냅니다. 글 한 번에 약 10~40원, 그림은 만들기 전에 예상 금액을 보여드려요.</p>
+      <input type="password" id="keyInput" aria-label="OpenAI API 키" placeholder="sk-..." autocomplete="off" spellcheck="false">
+      <p class="notice error" id="keyError" hidden></p>
+      <small class="hint">키는 이 브라우저에만 저장되고 OpenAI 외에는 전송되지 않아요. 함께 쓰는 컴퓨터라면 다 쓴 뒤 설정에서 지우세요.</small>
+      <details>
+        <summary>키 받는 방법</summary>
+        <ol>
+          <li><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">OpenAI 키 페이지</a>에 로그인합니다. ChatGPT 구독과는 별도예요.</li>
+          <li>결제 메뉴(Billing)에서 쓸 만큼 충전합니다.</li>
+          <li>Create new secret key를 누르고, 나온 글자를 여기에 붙여넣습니다.</li>
+        </ol>
+      </details>
+      <button type="button" class="primary wide" id="keySave">연결하고 계속하기</button>
     </div>
   </dialog>
 

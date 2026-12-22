@@ -1,16 +1,16 @@
 // 자동 제작 화면: 원문 여러 개 → 세트마다 글은 바로, 그림은 배치(반값)로 맡기고, 완성되면 보관함에 넣습니다.
 
-import { COVER_LAYOUTS, IMAGE_STYLES, MAX_BODY_COUNT } from './config.js?v=20261222142836';
-import { TONES } from './compose.js?v=20261222142836';
-import { formatKrw } from './pricing.js?v=20261222142836';
-import { cancelBatch } from './providers/openai-batch.js?v=20261222142836';
-import { $, draftData, saveDraft, state, store } from './app-state.js?v=20261222142836';
-import { notify } from './app-ui.js?v=20261222142836';
-import { toggleSettings } from './app-settings.js?v=20261222142836';
-import { updateActions } from './app-generate.js?v=20261222142836';
-import { deleteJob, endReview, getJob, listJobs, openReview, openSet, reviewJobId, saveJob } from './app-storage.js?v=20261222142836';
-import { approveJob, checkJob, estimateSet, startJob } from './auto-job.js?v=20261222142836';
-import { cleanLinks, emptyLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222142836';
+import { COVER_LAYOUTS, IMAGE_STYLES, MAX_BODY_COUNT } from './config.js?v=20261222144702';
+import { TONES } from './compose.js?v=20261222144702';
+import { formatKrw } from './pricing.js?v=20261222144702';
+import { cancelBatch } from './providers/openai-batch.js?v=20261222144702';
+import { $, draftData, saveDraft, state, store } from './app-state.js?v=20261222144702';
+import { notify } from './app-ui.js?v=20261222144702';
+import { requireKey } from './app-key.js?v=20261222144702';
+import { updateActions } from './app-generate.js?v=20261222144702';
+import { deleteJob, endReview, getJob, listJobs, openReview, openSet, reviewJobId, saveJob } from './app-storage.js?v=20261222144702';
+import { approveJob, checkJob, estimateSet, startJob } from './auto-job.js?v=20261222144702';
+import { cleanLinks, emptyLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222144702';
 
 const MAX_SOURCES = 10;
 const MIN_LENGTH = 30;
@@ -152,17 +152,8 @@ function renderCost() {
   $('autoRun').textContent = list.length ? `${list.length}세트 만들기 시작` : '만들기 시작';
 }
 
-function needsKey() {
-  if (state.apiKey) return false;
-  $('autoDialog').close();
-  toggleSettings(true);
-  $('apiKey').focus();
-  notify('OpenAI API 키를 먼저 입력하세요.', 'error');
-  return true;
-}
-
 async function start() {
-  if (needsKey()) return;
+  if (!(await requireKey())) return;
   const list = ready();
   const unpicked = list.filter((s) => s.modern && !hasChoice(s.links)).length;
   if (unpicked) return notify(`요즘 이야기로 시작하는 원문 ${unpicked}개는 'AI 후보 찾기'나 '직접 입력'으로 먼저 골라 주세요. 요즘 이야기 없이 만들려면 체크를 풀어 주세요.`, 'error');
@@ -281,7 +272,7 @@ const ACTIONS = {
     if (!confirm(`“${job.name}” 원고를 편집기로 엽니다. 지금 작업은 이 원고로 바뀌니, 남겨둘 작업이면 먼저 보관함에 저장하세요. 열까요?`)) return;
     await openReview(job);
   } },
-  retry: { label: '이어서 하기', run: async (job) => { if (!needsKey()) await run([job.id]); } },
+  retry: { label: '이어서 하기', run: async (job) => { if (await requireKey()) await run([job.id]); } },
   edit: { label: '원문 고치기', run: async (job) => {
     if (sources.length >= MAX_SOURCES) return notify(`원문 칸이 가득 찼습니다(최대 ${MAX_SOURCES}개).`, 'error');
     const setting = clean({ count: job.count, tone: job.tone, cover: job.base?.coverLayout, style: job.base?.settings?.imageStyle, modern: Boolean(job.modern) });
@@ -292,7 +283,7 @@ const ACTIONS = {
     $('autoSources').lastElementChild.querySelector('textarea').focus();
   } },
   cancel: { label: '취소', run: async (job) => {
-    if (needsKey() || !confirm('맡긴 그림을 취소할까요? 이미 완성된 그림은 비용이 나가고, 그 그림만 넣어 보관함에 저장합니다.')) return;
+    if (!(await requireKey()) || !confirm('맡긴 그림을 취소할까요? 이미 완성된 그림은 비용이 나가고, 그 그림만 넣어 보관함에 저장합니다.')) return;
     try {
       await cancelBatch(state.apiKey, job.batchId);
       await checkAll(true);
@@ -397,7 +388,7 @@ async function initReview() {
     notify('검수를 그만뒀어요. 작업은 자동 제작 목록에 승인 대기로 남아 있어요.');
   };
   $('reviewApprove').onclick = async () => {
-    if (needsKey()) return;
+    if (!(await requireKey())) return;
     if (!confirm('지금 화면의 글로 그림을 맡길까요? 승인한 뒤에는 글을 고쳐도 맡긴 그림에는 반영되지 않아요.')) return;
     const btn = $('reviewApprove');
     btn.disabled = true;

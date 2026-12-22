@@ -1,15 +1,15 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222142836';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222142836';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222142836';
-import { composeOnce } from './compose-check.js?v=20261222142836';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222142836';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222142836';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222142836';
-import { changed, notify } from './app-ui.js?v=20261222142836';
-import { toggleSettings } from './app-settings.js?v=20261222142836';
-import { updateActions } from './app-generate.js?v=20261222142836';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222144702';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222144702';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222144702';
+import { composeOnce } from './compose-check.js?v=20261222144702';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222144702';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222144702';
+import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222144702';
+import { changed, notify } from './app-ui.js?v=20261222144702';
+import { requireKey } from './app-key.js?v=20261222144702';
+import { updateActions } from './app-generate.js?v=20261222144702';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -57,22 +57,13 @@ function readOpts() {
   };
 }
 
-function needsApiKey() {
-  if (state.apiKey) return false;
-  $('composeDialog').close();
-  toggleSettings(true);
-  $('apiKey').focus();
-  notify('OpenAI API 키를 먼저 입력하세요.', 'error');
-  return true;
-}
-
 const hasCardText = () => state.title.trim() || state.bodies.some((b) => b.text.trim() || b.schedule.rows.some((r) => r.value.trim()));
 
 export async function runCompose() {
   $('composeError').hidden = true;
   const source = $('composeSource').value.trim();
   if ([...source].length < 30) return showError('원문을 30자 이상 붙여넣어 주세요.');
-  if (needsApiKey()) return;
+  if (!(await requireKey())) return;
 
   const btn = $('composeRun');
   // 요즘 이야기로 시작: 후보를 먼저 받아 보여주고, 고른 뒤 다시 누르면 구성
