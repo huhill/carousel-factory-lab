@@ -898,10 +898,17 @@ const CHECKS = [
     await settle(win, 200);
     const home = !$('welcome').hidden && !$('welcomeBack').hidden && $('welcomeBlank').hidden;
     const samples = doc.querySelectorAll('.sample');
-    samples[1].click();
-    await settle(win, 800);
+    $('welcomeBack').click();
+    await settle(win, 400);
     const cards = doc.querySelectorAll('.slide-card');
-    return `작업있으면숨김=${start} 다시보기=${home} 예시=${samples.length} 연뒤=${$('welcome').hidden} 장수=${cards.length}`;
+    // 예시 파일이 셋 다 있고, 안내한 장수와 맞는지
+    const { SAMPLES } = await import(`../js/samples.js${new URL(doc.querySelector('script[type="module"]').src).search}`);
+    const files = await Promise.all(SAMPLES.map(async (x) => {
+      const zip = await win.JSZip.loadAsync(await (await win.fetch(x.file)).arrayBuffer());
+      const { set } = JSON.parse(await zip.file('set.json').async('string'));
+      return set.work.draft.bodies.length + 2 === x.count && !set.work.draft.origin && (await win.fetch(x.thumb)).ok;
+    }));
+    return `작업있으면숨김=${start} 다시보기=${home} 예시=${samples.length} 파일=${files} 돌아온뒤=${$('welcome').hidden} 장수유지=${cards.length > 1}`;
   }],
   ['완성 예시와 내 글', async (win) => {
     // 내 로고가 있는 사람이 예시를 열고, 이어서 자기 글로 만드는 경우

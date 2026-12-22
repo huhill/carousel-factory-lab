@@ -1,19 +1,19 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { restoreLook } from './app-settings.js?v=20261222173332';
-import { endSample } from './app-storage.js?v=20261222173332';
-import { loadSavedLogo } from './app-logo.js?v=20261222173332';
-import { COVER_LAYOUTS, MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222173332';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222173332';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222173332';
-import { resolveKind } from './notice.js?v=20261222173332';
-import { composeOnce } from './compose-check.js?v=20261222173332';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222173332';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222173332';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222173332';
-import { changed, notify } from './app-ui.js?v=20261222173332';
-import { requireKey } from './app-key.js?v=20261222173332';
-import { updateActions } from './app-generate.js?v=20261222173332';
+import { restoreLook } from './app-settings.js?v=20261222173704';
+import { endSample } from './app-storage.js?v=20261222173704';
+import { loadSavedLogo } from './app-logo.js?v=20261222173704';
+import { COVER_LAYOUTS, MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222173704';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222173704';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222173704';
+import { resolveKind } from './notice.js?v=20261222173704';
+import { composeOnce } from './compose-check.js?v=20261222173704';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222173704';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222173704';
+import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222173704';
+import { changed, notify } from './app-ui.js?v=20261222173704';
+import { requireKey } from './app-key.js?v=20261222173704';
+import { updateActions } from './app-generate.js?v=20261222173704';
 
 // ── 시작 ───────────────────────────────────────
 

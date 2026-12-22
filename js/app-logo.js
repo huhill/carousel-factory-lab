@@ -1,9 +1,9 @@
 // CTA 로고: 사용자가 올린 이미지를 정사각형 가운데로 잘라 동그랗게 만들고 줄여서 이 브라우저에 저장
 //  - 투명한 로고도 보이도록 원 안은 흰 바탕을 깔고 그 위에 로고를 그림
 
-import { loadImage } from './render.js?v=20261222173332';
-import { state, store } from './app-state.js?v=20261222173332';
-import { changed, notify } from './app-ui.js?v=20261222173332';
+import { loadImage } from './render.js?v=20261222173704';
+import { state, store } from './app-state.js?v=20261222173704';
+import { changed, notify } from './app-ui.js?v=20261222173704';
 
 const LOGO_KEY = 'cardnews.logo';
 const SAMPLE_LOGO_KEY = 'cardnews.sampleLogo'; // 첫 화면 예시의 로고. 내 로고는 건드리지 않고 잠시 대신 보임

@@ -1,17 +1,13 @@
 // 첫 화면: 작업도 키도 없는 사람에게만. 소개 한 줄 · 원문 칸 · 직접 고쳐 볼 수 있는 예시
 // 로고를 누르면 언제든 다시 볼 수 있음
 
-import { $, CENTER, currentFonts, effectiveColors, hasContent, slides, state } from './app-state.js?v=20261222173332';
-import { loadImage, renderSlide } from './render.js?v=20261222173332';
-import { applyComposition } from './app-compose.js?v=20261222173332';
-import { changed, notify } from './app-ui.js?v=20261222173332';
-import { scheduleRender } from './app-cards.js?v=20261222173332';
-import { updateActions } from './app-generate.js?v=20261222173332';
-import { restoreLook } from './app-settings.js?v=20261222173332';
-import { endSample, justOpenedSample, listSets, openSampleFile, startSample } from './app-storage.js?v=20261222173332';
-import { loadSavedLogo } from './app-logo.js?v=20261222173332';
-import { requireKey } from './app-key.js?v=20261222173332';
-import { SAMPLES } from './samples.js?v=20261222173332';
+import { $, hasContent, slides, state } from './app-state.js?v=20261222173704';
+import { loadImage } from './render.js?v=20261222173704';
+import { notify } from './app-ui.js?v=20261222173704';
+import { scheduleRender } from './app-cards.js?v=20261222173704';
+import { justOpenedSample, listSets, openSampleFile } from './app-storage.js?v=20261222173704';
+import { requireKey } from './app-key.js?v=20261222173704';
+import { SAMPLES } from './samples.js?v=20261222173704';
 
 const MIN_LENGTH = 30;
 
@@ -41,34 +37,14 @@ async function make() {
 
 async function openSample(sample) {
   if (hasWork() && !confirm('지금 작업이 예시로 바뀝니다. 남겨둘 작업이면 먼저 보관함에 저장하세요. 예시를 열까요?')) return;
-  if (sample.file) {
-    try {
-      const res = await fetch(sample.file);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      await openSampleFile(await res.blob());
-    } catch (e) {
-      show(false);
-      notify(`예시를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요. (${e?.message || e})`, 'error');
-    }
-    return;
+  try {
+    const res = await fetch(sample.file);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await openSampleFile(await res.blob());
+  } catch (e) {
+    show(false);
+    notify(`예시를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요. (${e?.message || e})`, 'error');
   }
-  restoreLook(endSample()?.look);
-  startSample();
-  await loadSavedLogo();
-  const { title, alts, slides: list, cta, caption, hashtags } = sample;
-  const image = await loadImage(sample.art());
-  applyComposition(
-    { title, titleAlternatives: alts, slides: list, cta, ctaAlternatives: [], caption, hashtags, fileKeyword: '예시' },
-    [title, ...alts, cta, caption, ...list.flatMap((s) => [s.text, ...s.rows.flatMap((r) => [r.label, r.value]), ...s.captions])].join('\n'),
-  );
-  state.origin = null;
-  Object.assign(state.cover, {
-    layout: sample.cover, image, source: 'upload', status: 'done', isBase: false, focus: CENTER(), lettering: null, stickers: [], credit: '', subtitle: '',
-  });
-  changed();
-  updateActions();
-  show(false);
-  tellOpened();
 }
 
 function tellOpened() {
@@ -82,19 +58,13 @@ async function renderSamples() {
     btn.className = 'sample';
     const canvas = document.createElement('canvas');
     const name = document.createElement('span');
-    name.textContent = `${sample.label} · ${sample.count ?? sample.slides.length + 2}장`;
+    name.textContent = `${sample.label} · ${sample.count}장`;
     btn.append(canvas, name);
     btn.addEventListener('click', () => openSample(sample));
-    if (sample.thumb) {
-      const img = await loadImage(sample.thumb).catch(() => null);
-      canvas.width = 540;
-      canvas.height = 675;
-      if (img) canvas.getContext('2d').drawImage(img, 0, 0, 540, 675);
-      return btn;
-    }
-    renderSlide(canvas, { kind: 'cover', layout: sample.cover, title: sample.title, subtitle: '', credit: '', image: await loadImage(sample.art()), focus: CENTER() }, {
-      width: 1080, height: 1350, fonts: currentFonts(), logo: null, bodyImages: true, exporting: true, align: state.settings.align, colors: effectiveColors(),
-    });
+    canvas.width = 540;
+    canvas.height = 675;
+    const img = await loadImage(sample.thumb).catch(() => null);
+    if (img) canvas.getContext('2d').drawImage(img, 0, 0, 540, 675);
     return btn;
   }));
   $('welcomeSamples').replaceChildren(...nodes);
