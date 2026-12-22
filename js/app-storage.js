@@ -4,14 +4,14 @@
 //  - 같은 이미지는 한 번만 저장 (여러 세트가 같은 그림을 써도 한 벌)
 //  - 이 브라우저에만 남음. 브라우저의 사이트 데이터를 지우면 함께 사라짐
 
-import { isPixel, markPixel } from './pixel.js?v=20261222172503';
-import { setSampleLogo } from './app-logo.js?v=20261222172503';
-import { photoNote, setPhotoNote } from './photo-note.js?v=20261222172503';
-import { loadImage } from './render.js?v=20261222172503';
-import { dbName } from './space.js?v=20261222172503';
-import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261222172503';
-import { motionData, restoreMotion } from './motion-state.js?v=20261222172503';
-import { restoreVoice, voiceData } from './app-voice.js?v=20261222172503';
+import { isPixel, markPixel } from './pixel.js?v=20261222173332';
+import { setSampleLogo } from './app-logo.js?v=20261222173332';
+import { photoNote, setPhotoNote } from './photo-note.js?v=20261222173332';
+import { loadImage } from './render.js?v=20261222173332';
+import { dbName } from './space.js?v=20261222173332';
+import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261222173332';
+import { motionData, restoreMotion } from './motion-state.js?v=20261222173332';
+import { restoreVoice, voiceData } from './app-voice.js?v=20261222173332';
 
 const DB_NAME = new URLSearchParams(location.search).has('selftest') ? 'cardnews-selftest' : dbName('cardnews');
 const WORK_DELAY = 1500;

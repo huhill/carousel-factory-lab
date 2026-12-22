@@ -1,17 +1,17 @@
 // 첫 화면: 작업도 키도 없는 사람에게만. 소개 한 줄 · 원문 칸 · 직접 고쳐 볼 수 있는 예시
 // 로고를 누르면 언제든 다시 볼 수 있음
 
-import { $, CENTER, currentFonts, effectiveColors, hasContent, slides, state } from './app-state.js?v=20261222172503';
-import { loadImage, renderSlide } from './render.js?v=20261222172503';
-import { applyComposition } from './app-compose.js?v=20261222172503';
-import { changed, notify } from './app-ui.js?v=20261222172503';
-import { scheduleRender } from './app-cards.js?v=20261222172503';
-import { updateActions } from './app-generate.js?v=20261222172503';
-import { restoreLook } from './app-settings.js?v=20261222172503';
-import { endSample, justOpenedSample, listSets, openSampleFile, startSample } from './app-storage.js?v=20261222172503';
-import { loadSavedLogo } from './app-logo.js?v=20261222172503';
-import { requireKey } from './app-key.js?v=20261222172503';
-import { SAMPLES } from './samples.js?v=20261222172503';
+import { $, CENTER, currentFonts, effectiveColors, hasContent, slides, state } from './app-state.js?v=20261222173332';
+import { loadImage, renderSlide } from './render.js?v=20261222173332';
+import { applyComposition } from './app-compose.js?v=20261222173332';
+import { changed, notify } from './app-ui.js?v=20261222173332';
+import { scheduleRender } from './app-cards.js?v=20261222173332';
+import { updateActions } from './app-generate.js?v=20261222173332';
+import { restoreLook } from './app-settings.js?v=20261222173332';
+import { endSample, justOpenedSample, listSets, openSampleFile, startSample } from './app-storage.js?v=20261222173332';
+import { loadSavedLogo } from './app-logo.js?v=20261222173332';
+import { requireKey } from './app-key.js?v=20261222173332';
+import { SAMPLES } from './samples.js?v=20261222173332';
 
 const MIN_LENGTH = 30;
 
