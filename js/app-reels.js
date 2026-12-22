@@ -9,15 +9,15 @@
 //    본문 사진은 장 내내 천천히 확대·이동 (카드 그림을 프레임마다 다시 그림)
 //  - 영상 저장은 reel-encode.js, 조각이 움직이는 모션그래픽 방식은 app-motion.js
 
-import { drawStickers, STICKER_TIME, stickerAnim } from './stickers.js?v=20261222171136';
-import { charTimer, markOffsets, speechTimeline } from './voice-align.js?v=20261222171136';
-import { initVoice, missingVoices, renderVoicePanel, voiceEnabled, voiceScript, voiceTracks } from './app-voice.js?v=20261222171136';
-import { countText, plainText, renderSlide } from './render.js?v=20261222171136';
-import { $, currentFonts, currentSize, effectiveColors, isTouchDevice, slides, state, usesImage } from './app-state.js?v=20261222171136';
-import { notify } from './app-ui.js?v=20261222171136';
-import { initMotion, isMotionMode, makeMotionReel, openMotion, stopMotionPreview } from './app-motion.js?v=20261222171136';
-import { encodeVideo, H, mixTracks, UI_BOTTOM, UI_TOP, W } from './reel-encode.js?v=20261222171136';
-import { downloadBlob, fileStem } from './app-export.js?v=20261222171136';
+import { drawStickers, STICKER_TIME, stickerAnim } from './stickers.js?v=20261222171728';
+import { charTimer, markOffsets, speechTimeline } from './voice-align.js?v=20261222171728';
+import { initVoice, missingVoices, renderVoicePanel, voiceEnabled, voiceScript, voiceTracks } from './app-voice.js?v=20261222171728';
+import { countText, plainText, renderSlide } from './render.js?v=20261222171728';
+import { $, currentFonts, currentSize, effectiveColors, isTouchDevice, slides, state, usesImage } from './app-state.js?v=20261222171728';
+import { notify } from './app-ui.js?v=20261222171728';
+import { initMotion, isMotionMode, makeMotionReel, openMotion, stopMotionPreview } from './app-motion.js?v=20261222171728';
+import { encodeVideo, H, mixTracks, UI_BOTTOM, UI_TOP, W } from './reel-encode.js?v=20261222171728';
+import { downloadBlob, fileStem } from './app-export.js?v=20261222171728';
 
 const FIT_W = 0.92;        // 카드를 가운데 놓을 때 최대 폭 (화면 폭 대비)
 const TRANSITION = 0.45;   // 장 넘김 시간(초)

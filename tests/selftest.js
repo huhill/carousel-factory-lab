@@ -883,6 +883,30 @@ const CHECKS = [
     const cards = doc.querySelectorAll('.slide-card');
     return `작업있으면숨김=${start} 다시보기=${home} 예시=${samples.length} 연뒤=${$('welcome').hidden} 장수=${cards.length}`;
   }],
+  ['완성 예시와 내 글', async (win) => {
+    // 내 로고가 있는 사람이 예시를 열고, 이어서 자기 글로 만드는 경우
+    const own = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    win.localStorage.setItem(storeKey('cardnews.logo'), own);
+    const loaded = new Promise((r) => { frame.onload = r; });
+    win.document.querySelectorAll('.sample')[0].click();
+    await loaded;
+    const doc = frame.contentWindow.document;
+    for (let i = 0; i < 100 && doc.querySelectorAll('.slide-card canvas').length !== 6; i++) await sleep(50);
+    await settle(win, 1500);
+    const $ = (id) => doc.getElementById(id);
+    const key = (k) => win.localStorage.getItem(storeKey(k));
+    const layout = () => doc.querySelector('[data-id="cover"] .layout-select').value;
+    const opened = `열림=${layout()} 장수=${doc.querySelectorAll('.slide-card').length} 안내=${$('notice').textContent.startsWith('예시를')} 예시로고=${Boolean(key('cardnews.sampleLogo'))}`;
+    win.confirm = () => true;
+    mockOpenAI(win);
+    $('apiKey').value = 'sk-selftest-dummy';
+    $('apiKey').dispatchEvent(new win.Event('input'));
+    $('composeOpen').click();
+    $('composeSource').value = '검사용 원문입니다. '.repeat(20);
+    $('composeRun').click();
+    await settle(win, 1500);
+    return `${opened} → 내 글=${layout()} 제목=${JSON.parse(key('cardnews.draft.v1')).title} 예시로고=${Boolean(key('cardnews.sampleLogo'))} 내로고=${key('cardnews.logo') === own}`;
+  }],
 ];
 
 // ── 화면 스타일 지문: 상태별로 모든 요소의 실제 적용 스타일을 모아 해시 (CSS 정리 전후 비교용) ──

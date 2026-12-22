@@ -1,5 +1,4 @@
-// 첫 화면 예시 (임시): 모두 지어낸 내용. 나중에 완성 카드셋으로 바꿈
-// 표지 그림은 파일 없이 여기서 그림. 본문 그림은 비워 둠
+// 첫 화면 예시: 완성 카드셋(file)이거나, 여기서 표지를 그리는 임시 예시(지어낸 내용. 본문 그림은 비어 있음)
 
 const W = 1080;
 const H = 1350;
@@ -23,36 +22,8 @@ const oval = (x, color, cx, cy, rx, ry, turn = 0) => { x.fillStyle = color; x.be
 const slide = (text) => ({ layout: 'basic', text, rows: [], captions: [] });
 
 export const SAMPLES = [
-  {
-    label: '사용 설명서',
-    cover: 'band',
-    art: () => canvas('#1F3A5F', (x) => {
-      // 글 한 장 → 카드 여러 장
-      round(x, '#F6F2EB', 90, 430, 330, 480, 18);
-      for (let i = 0; i < 8; i++) round(x, i ? '#B9B2A4' : '#E0552B', 130, 480 + i * 50, i ? (i % 3 ? 250 : 190) : 150, 18, 9);
-      x.strokeStyle = '#FFE45C'; x.lineWidth = 22; x.lineCap = 'round'; x.lineJoin = 'round';
-      x.beginPath(); x.moveTo(465, 670); x.lineTo(575, 670); x.moveTo(535, 625); x.lineTo(580, 670); x.lineTo(535, 715); x.stroke();
-      [['#3E7C6B', 720, 0.2], ['#F0A35E', 670, 0.06], ['#E0552B', 620, -0.08]].forEach(([color, left, turn]) => {
-        x.save(); x.translate(left + 150, 680); x.rotate(turn);
-        round(x, '#F6F2EB', -160, -205, 320, 410, 20);
-        round(x, color, -138, -183, 276, 215, 12);
-        round(x, '#1D1D1F', -130, 70, 230, 24, 12);
-        round(x, '#1D1D1F', -130, 116, 160, 24, 12);
-        x.restore();
-      });
-    }),
-    title: '카드뉴스,\n글 하나면 됩니다',
-    alts: ['글만 넣으세요\n카드는 저희가'],
-    slides: [
-      slide('가진 글을 그대로 붙여넣으세요.\n==기사도, 메모도, 공지도== 괜찮아요.'),
-      slide('버튼을 누르면 제목부터\n마지막 장까지 글이 나뉘어 들어가요.'),
-      slide('마음에 안 드는 문장은\n눌러서 바로 고치세요.\n==지금 이 글자도== 고칠 수 있어요.'),
-      slide('다 됐으면 ZIP으로 받기.\n인스타 캡션도 같이 들어 있어요.'),
-    ],
-    cta: '이제 ==당신의 글==을\n넣어볼 차례',
-    caption: '글을 붙여넣고, 고치고, 받으면 끝.\n카드뉴스 공장 사용 설명서입니다.',
-    hashtags: ['#카드뉴스', '#카드뉴스만들기'],
-  },
+  // 완성 카드셋 (원문 기록은 빼고 그림은 가볍게 줄인 것)
+  { label: '사용 설명서', count: 6, file: 'assets/samples/guide.cardset', thumb: 'assets/samples/guide.webp' },
   {
     label: '모집 공고',
     cover: 'split',

@@ -1,17 +1,18 @@
 // CTA 로고: 사용자가 올린 이미지를 정사각형 가운데로 잘라 동그랗게 만들고 줄여서 이 브라우저에 저장
 //  - 투명한 로고도 보이도록 원 안은 흰 바탕을 깔고 그 위에 로고를 그림
 
-import { loadImage } from './render.js?v=20261222171136';
-import { state, store } from './app-state.js?v=20261222171136';
-import { changed, notify } from './app-ui.js?v=20261222171136';
+import { loadImage } from './render.js?v=20261222171728';
+import { state, store } from './app-state.js?v=20261222171728';
+import { changed, notify } from './app-ui.js?v=20261222171728';
 
 const LOGO_KEY = 'cardnews.logo';
+const SAMPLE_LOGO_KEY = 'cardnews.sampleLogo'; // 첫 화면 예시의 로고. 내 로고는 건드리지 않고 잠시 대신 보임
 const LOGO_SIZE = 360; // 저장 크기(px). CTA 에는 1080 기준 110px 로 그려지므로 넉넉함
 
 /** 저장해 둔 로고 불러오기 (없으면 로고 없이) */
 export async function loadSavedLogo() {
-  const data = store.get(LOGO_KEY);
-  if (!data) return;
+  const data = savedLogo();
+  if (!data) { state.logo = null; return; }
   try { state.logo = await loadImage(data); } catch { state.logo = null; }
 }
 
@@ -48,6 +49,7 @@ export async function setLogo(file) {
     const data = await makeRoundLogo(file);
     state.logo = await loadImage(data);
     store.set(LOGO_KEY, data);
+    setSampleLogo(null);
     changed();
   } catch {
     notify('로고를 읽지 못했습니다. JPG·PNG 파일로 넣어주세요.', 'error');
@@ -55,7 +57,13 @@ export async function setLogo(file) {
 }
 
 /** 저장된 로고 (동그란 PNG data URL, 없으면 null) */
-export const savedLogo = () => store.get(LOGO_KEY) || null;
+export const savedLogo = () => store.get(SAMPLE_LOGO_KEY) || store.get(LOGO_KEY) || null;
+
+/** 예시 로고 넣기·빼기 (null 이면 다시 내 로고) */
+export function setSampleLogo(data) {
+  if (data) store.set(SAMPLE_LOGO_KEY, data);
+  else store.del(SAMPLE_LOGO_KEY);
+}
 
 /** 세트 파일에서 가져온 로고 쓰기 */
 export async function useLogoData(data) {
@@ -63,11 +71,14 @@ export async function useLogoData(data) {
   try {
     state.logo = await loadImage(data);
     store.set(LOGO_KEY, data);
+    setSampleLogo(null);
     changed();
   } catch { /* 읽지 못하면 그대로 */ }
 }
 
 export function clearLogo() {
+  // 예시 로고가 보이는 중이면 그것만 빼고 내 로고는 남김
+  if (store.get(SAMPLE_LOGO_KEY)) { setSampleLogo(null); loadSavedLogo().then(changed); return; }
   state.logo = null;
   store.del(LOGO_KEY);
   changed();

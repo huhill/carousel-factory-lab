@@ -1,15 +1,17 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222171136';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222171136';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222171136';
-import { composeOnce } from './compose-check.js?v=20261222171136';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222171136';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222171136';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222171136';
-import { changed, notify } from './app-ui.js?v=20261222171136';
-import { requireKey } from './app-key.js?v=20261222171136';
-import { updateActions } from './app-generate.js?v=20261222171136';
+import { endSample } from './app-storage.js?v=20261222171728';
+import { loadSavedLogo } from './app-logo.js?v=20261222171728';
+import { COVER_LAYOUTS, MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222171728';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222171728';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222171728';
+import { composeOnce } from './compose-check.js?v=20261222171728';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222171728';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222171728';
+import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222171728';
+import { changed, notify } from './app-ui.js?v=20261222171728';
+import { requireKey } from './app-key.js?v=20261222171728';
+import { updateActions } from './app-generate.js?v=20261222171728';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -107,6 +109,11 @@ function finishCompose(data, opts, usd, effort) {
     throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'}`);
   }
   state.origin = makeOrigin(result, opts, { route: 'compose', effort });
+  // 예시 위에 내 글을 넣으면 예시의 표지와 로고는 빼고 시작
+  if (endSample()) {
+    Object.assign(state.cover, { image: null, source: null, status: 'idle', isBase: false, stickers: [], lettering: null, layout: COVER_LAYOUTS[0].id, credit: '', subtitle: '' });
+    loadSavedLogo().then(changed);
+  }
   const flagged = applyComposition(result, opts.source + modernBlock(opts.modern));
   const count = opts.slideCount;
   const fewer = count !== 'auto' && result.slides.length < count

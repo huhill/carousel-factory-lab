@@ -4,13 +4,14 @@
 //  - 같은 이미지는 한 번만 저장 (여러 세트가 같은 그림을 써도 한 벌)
 //  - 이 브라우저에만 남음. 브라우저의 사이트 데이터를 지우면 함께 사라짐
 
-import { isPixel, markPixel } from './pixel.js?v=20261222171136';
-import { photoNote, setPhotoNote } from './photo-note.js?v=20261222171136';
-import { loadImage } from './render.js?v=20261222171136';
-import { dbName } from './space.js?v=20261222171136';
-import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261222171136';
-import { motionData, restoreMotion } from './motion-state.js?v=20261222171136';
-import { restoreVoice, voiceData } from './app-voice.js?v=20261222171136';
+import { isPixel, markPixel } from './pixel.js?v=20261222171728';
+import { setSampleLogo } from './app-logo.js?v=20261222171728';
+import { photoNote, setPhotoNote } from './photo-note.js?v=20261222171728';
+import { loadImage } from './render.js?v=20261222171728';
+import { dbName } from './space.js?v=20261222171728';
+import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261222171728';
+import { motionData, restoreMotion } from './motion-state.js?v=20261222171728';
+import { restoreVoice, voiceData } from './app-voice.js?v=20261222171728';
 
 const DB_NAME = new URLSearchParams(location.search).has('selftest') ? 'cardnews-selftest' : dbName('cardnews');
 const WORK_DELAY = 1500;
@@ -294,6 +295,7 @@ export async function openSet(id) {
   await put('meta', { ...set.work, setId: set.id }, 'work');
   store.set(DRAFT_KEY, JSON.stringify(set.work.draft));
   endReview();
+  endSample();
   location.reload();
 }
 
@@ -311,6 +313,40 @@ export async function openReview(job) {
   await put('meta', { draft: job.draft, setId: null }, 'work');
   store.set(DRAFT_KEY, JSON.stringify(job.draft));
   store.set(REVIEW_KEY, job.id);
+  endSample();
+  location.reload();
+}
+
+// ── 첫 화면 예시 ───────────────────────────────
+
+const SAMPLE_KEY = 'cardnews.sample'; // 지금 편집기에 예시가 열려 있음
+export const startSample = () => { setSampleLogo(null); store.set(SAMPLE_KEY, '1'); };
+
+/** 예시를 벗어날 때. 예시가 열려 있었으면 true */
+export function endSample() {
+  const on = Boolean(store.get(SAMPLE_KEY));
+  store.del(SAMPLE_KEY);
+  setSampleLogo(null);
+  return on;
+}
+
+/** 방금 예시 파일을 열고 새로고침된 것인지 (한 번만 true) */
+export function justOpenedSample() {
+  if (store.get(SAMPLE_KEY) !== 'new') return false;
+  store.set(SAMPLE_KEY, '1');
+  return true;
+}
+
+/** 예시 세트 파일을 보관함에 넣지 않고 바로 편집기로 열기 */
+export async function openSampleFile(file) {
+  const { work, logo } = await readSetFile(file);
+  clearTimeout(workTimer);
+  touchListeners.delete(scheduleWorkSave);
+  await put('meta', { ...work, setId: null }, 'work');
+  store.set(DRAFT_KEY, JSON.stringify(work.draft));
+  endReview();
+  store.set(SAMPLE_KEY, 'new');
+  setSampleLogo(logo);
   location.reload();
 }
 
@@ -321,6 +357,7 @@ export async function startNewSet() {
   await del('meta', 'work');
   store.del(DRAFT_KEY);
   endReview();
+  endSample();
   location.reload();
 }
 
@@ -444,7 +481,8 @@ export async function setSizes(sets) {
 }
 
 /** .cardset 파일(또는 그 파일이 든 카드뉴스 ZIP) → 새 세트로 추가. { set, logo } (logo: 파일에 든 로고 data URL 또는 null) */
-export async function importSetFile(file) {
+/** 세트 파일을 읽어 그림·음성을 보관하고 내용과 로고를 돌려줌 (보관함에는 아직 안 넣음) */
+async function readSetFile(file) {
   let zip;
   try { zip = await window.JSZip.loadAsync(file); } catch { throw new Error('세트 파일이 아니거나 손상됐습니다.'); }
   // 'ZIP 다운로드'로 받은 파일이면 안에 든 .cardset 을 꺼내 씀
@@ -472,6 +510,14 @@ export async function importSetFile(file) {
     const blob = await blobOf(zip, 'letter', String(letter.type || 'image/png'));
     work.cover.lettering = blob ? { id: newId(), blob } : null;
   }
+  let logo = null;
+  const lf = await blobOf(zip, 'logo.png', 'image/png');
+  if (lf) logo = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(lf); });
+  return { data, work, logo };
+}
+
+export async function importSetFile(file) {
+  const { data, work, logo } = await readSetFile(file);
   const names = new Set((await all('sets')).map((x) => x.name));
   const base = String(data.set.name || '가져온 세트').slice(0, 60);
   let name = base;
@@ -484,9 +530,6 @@ export async function importSetFile(file) {
   };
   await put('sets', set);
   navigator.storage?.persist?.().catch(() => {});
-  let logo = null;
-  const lf = await blobOf(zip, 'logo.png', 'image/png');
-  if (lf) logo = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(lf); });
   return { set, logo };
 }
 
