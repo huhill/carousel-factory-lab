@@ -1,15 +1,15 @@
 // 설정 서랍: API 키 · 모델/품질 · 사이즈 · 폰트 · 정렬 · 브랜드 컬러
 
-import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222163857';
-import { qualityOptionsFor } from './pricing.js?v=20261222163857';
-import { contrastText } from './render.js?v=20261222163857';
-import { fontById, fontStack } from './fonts.js?v=20261222163857';
-import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222163857';
-import { changed } from './app-ui.js?v=20261222163857';
-import { scheduleRender } from './app-cards.js?v=20261222163857';
-import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222163857';
-import { downloadZip } from './app-export.js?v=20261222163857';
-import { initCaption, initCompose } from './app-compose.js?v=20261222163857';
+import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222164338';
+import { qualityOptionsFor } from './pricing.js?v=20261222164338';
+import { contrastText } from './render.js?v=20261222164338';
+import { fontById, fontStack } from './fonts.js?v=20261222164338';
+import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222164338';
+import { changed } from './app-ui.js?v=20261222164338';
+import { scheduleRender } from './app-cards.js?v=20261222164338';
+import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222164338';
+import { downloadZip } from './app-export.js?v=20261222164338';
+import { initCaption, initCompose } from './app-compose.js?v=20261222164338';
 
 // ── 이미지 톤 메뉴 (이미지 생성 버튼 옆) ──
 
@@ -308,8 +308,8 @@ export function toggleSettings(force) {
   $('settingsToggle').classList.toggle('active', open);
 }
 
+/** 키가 없으면 톱니바퀴에 빨간 점 */
 export function updateKeyState() {
-  const el = $('keyState');
-  el.textContent = state.apiKey ? '· AI 연결됨' : '';
-  el.classList.toggle('ok', Boolean(state.apiKey));
+  $('keyState').hidden = Boolean(state.apiKey);
+  $('settingsToggle').setAttribute('aria-label', state.apiKey ? '설정' : '설정 (OpenAI 키 필요)');
 }
