@@ -1,16 +1,16 @@
-import { loadSavedLogo } from './app-logo.js?v=20261222163154';
-import { initStorage } from './app-storage.js?v=20261222163154';
-import { initLibrary } from './app-library.js?v=20261222163154';
-import { initAuto } from './app-auto.js?v=20261222163154';
-import { initHistory } from './app-history.js?v=20261222163154';
-import { loadDraft } from './app-state.js?v=20261222163154';
-import { initKeyDialog } from './app-key.js?v=20261222163154';
-import { readyWelcome, startWelcome } from './app-welcome.js?v=20261222163154';
-import { markLab } from './space.js?v=20261222163154';
-import { initEditor } from './app-settings.js?v=20261222163154';
-import { initReels } from './app-reels.js?v=20261222163154';
-import { initRough } from './rough.js?v=20261222163154';
-import { prepareFonts, renderNow } from './app-cards.js?v=20261222163154';
+import { loadSavedLogo } from './app-logo.js?v=20261222163554';
+import { initStorage } from './app-storage.js?v=20261222163554';
+import { initLibrary } from './app-library.js?v=20261222163554';
+import { initAuto } from './app-auto.js?v=20261222163554';
+import { initHistory } from './app-history.js?v=20261222163554';
+import { loadDraft } from './app-state.js?v=20261222163554';
+import { initKeyDialog } from './app-key.js?v=20261222163554';
+import { readyWelcome, startWelcome } from './app-welcome.js?v=20261222163554';
+import { markLab } from './space.js?v=20261222163554';
+import { initEditor } from './app-settings.js?v=20261222163554';
+import { initReels } from './app-reels.js?v=20261222163554';
+import { initRough } from './rough.js?v=20261222163554';
+import { prepareFonts, renderNow } from './app-cards.js?v=20261222163554';
 
 /** 연락처: 스팸 수집 봇이 바로 긁지 못하게 주소를 여기서 조립 */
 function showContact() {

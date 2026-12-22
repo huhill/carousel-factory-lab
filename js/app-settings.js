@@ -1,15 +1,15 @@
 // 설정 서랍: API 키 · 모델/품질 · 사이즈 · 폰트 · 정렬 · 브랜드 컬러
 
-import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222163154';
-import { qualityOptionsFor } from './pricing.js?v=20261222163154';
-import { contrastText } from './render.js?v=20261222163154';
-import { fontById, fontStack } from './fonts.js?v=20261222163154';
-import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222163154';
-import { changed } from './app-ui.js?v=20261222163154';
-import { scheduleRender } from './app-cards.js?v=20261222163154';
-import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222163154';
-import { downloadZip } from './app-export.js?v=20261222163154';
-import { initCaption, initCompose } from './app-compose.js?v=20261222163154';
+import { BRAND, FONTS, MODEL_OPTIONS, SIZE_LIMIT, SIZE_PRESETS, IMAGE_STYLES, EXPORT_FORMATS } from './config.js?v=20261222163554';
+import { qualityOptionsFor } from './pricing.js?v=20261222163554';
+import { contrastText } from './render.js?v=20261222163554';
+import { fontById, fontStack } from './fonts.js?v=20261222163554';
+import { $, API_KEY_KEY, brandColor, clampSize, currentModel, isAutoColor, spotColor, state, store } from './app-state.js?v=20261222163554';
+import { changed } from './app-ui.js?v=20261222163554';
+import { scheduleRender } from './app-cards.js?v=20261222163554';
+import { generate, pendingSlides, redrawAll, renderToneStrip } from './app-generate.js?v=20261222163554';
+import { downloadZip } from './app-export.js?v=20261222163554';
+import { initCaption, initCompose } from './app-compose.js?v=20261222163554';
 
 // ── 이미지 톤 메뉴 (이미지 생성 버튼 옆) ──
 

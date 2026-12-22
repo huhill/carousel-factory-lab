@@ -609,11 +609,18 @@ select.rough { background-image: var(--rough-line); background-origin: border-bo
 
 /* 첫 화면 */
 body.welcoming .workspace > :not(.welcome) { display: none; }
-/* 배경 그림 + 검은 반투명 막 (화면에 고정) */
+/* 로고: 편집 화면은 컬러, 첫 화면은 선 그림 */
+.site-logo .logo-home, body.welcoming .site-logo .logo-edit { display: none; }
+body.welcoming .site-logo .logo-home { display: block; }
+/* 배경: 종이색 → 흐린 그림(로고 줄 아래에서 시작, 아래는 잘림) → 검은 막 */
+body.welcoming { --logo-bar: 124px; background: #f1ece0; }
+body.welcoming::before, body.welcoming::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
 body.welcoming::before {
-  content: ""; position: fixed; inset: 0; z-index: -1;
-  background: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.85)), url("../assets/welcome-bg.webp") center / cover no-repeat;
+  inset: var(--logo-bar) -40px calc(-1 * var(--logo-bar));
+  background: url("../assets/welcome-bg.webp") center / cover no-repeat; filter: blur(20px);
 }
+body.welcoming::after { inset: 0; background: rgba(0, 0, 0, 0.85); }
+@media (max-width: 860px) { body.welcoming { --logo-bar: 92px; } }
 body.welcoming .topbar { background: none; border-bottom: 0; }
 body.welcoming .lab-badge { background: rgba(255, 255, 255, 0.18); }
 body.welcoming .welcome, body.welcoming .site-footer { color: #fff; }
