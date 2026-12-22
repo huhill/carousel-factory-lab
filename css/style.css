@@ -646,11 +646,9 @@ button.sample { display: flex; flex-direction: column; gap: 8px; padding: 0; bor
 button.sample canvas { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
 button.sample:hover canvas, button.sample:focus-visible canvas { box-shadow: 0 0 0 3px var(--sub); }
 
-/* 작업 순서대로 묶은 버튼 */
-.actions { row-gap: 10px; }
-.step { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-right: 12px; margin-right: 4px; border-right: 1px solid var(--border); }
-.step-name { font-size: 13px; font-weight: 700; color: var(--muted); }
-.step-name b { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--sub); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+/* 버튼 줄: 왼쪽은 만들기, 오른쪽은 내보내기·보관함·설정 */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tools-end { margin-left: auto; justify-content: flex-end; }
 .spend .spacer { flex: 1; }
 .compose-more { padding: 10px 0; font-size: 13px; }
 .compose-more summary, .key-body summary { cursor: pointer; font-weight: 600; font-size: 13px; }
@@ -667,6 +665,4 @@ dialog.sheet#keyDialog { max-width: min(460px, 100vw); }
   .welcome-samples { gap: 8px; }
   .lab-badge { right: 8px; top: 8px; font-size: 11px; }
   .lab-more { display: none; }
-  .step { width: 100%; padding: 0 0 10px; margin: 0; border-right: 0; border-bottom: 1px solid var(--border); }
-  .step-name { width: 100%; }
 }
