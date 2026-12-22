@@ -1,15 +1,15 @@
 // 첫 화면: 작업도 키도 없는 사람에게만. 소개 한 줄 · 원문 칸 · 직접 고쳐 볼 수 있는 예시
 // 로고를 누르면 언제든 다시 볼 수 있음
 
-import { $, CENTER, currentFonts, effectiveColors, hasContent, slides, state } from './app-state.js?v=20261222163554';
-import { loadImage, renderSlide } from './render.js?v=20261222163554';
-import { applyComposition } from './app-compose.js?v=20261222163554';
-import { changed, notify } from './app-ui.js?v=20261222163554';
-import { scheduleRender } from './app-cards.js?v=20261222163554';
-import { updateActions } from './app-generate.js?v=20261222163554';
-import { listSets } from './app-storage.js?v=20261222163554';
-import { requireKey } from './app-key.js?v=20261222163554';
-import { SAMPLES } from './samples.js?v=20261222163554';
+import { $, CENTER, currentFonts, effectiveColors, hasContent, slides, state } from './app-state.js?v=20261222163857';
+import { loadImage, renderSlide } from './render.js?v=20261222163857';
+import { applyComposition } from './app-compose.js?v=20261222163857';
+import { changed, notify } from './app-ui.js?v=20261222163857';
+import { scheduleRender } from './app-cards.js?v=20261222163857';
+import { updateActions } from './app-generate.js?v=20261222163857';
+import { listSets } from './app-storage.js?v=20261222163857';
+import { requireKey } from './app-key.js?v=20261222163857';
+import { SAMPLES } from './samples.js?v=20261222163857';
 
 const MIN_LENGTH = 30;
 

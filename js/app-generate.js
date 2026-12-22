@@ -1,20 +1,20 @@
 // AI 이미지 생성 · 예상/실제 비용 · 톤 기준 표시 · 로딩 화면
 
-import { BRAND, CUTOUT_STYLE, IMAGE_STYLES } from './config.js?v=20261222163554';
-import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, getSpend, recordUsage } from './pricing.js?v=20261222163554';
-import { getProvider } from './providers/index.js?v=20261222163554';
-import { removeGreen } from './cutout.js?v=20261222163554';
-import { markPixel } from './pixel.js?v=20261222163554';
-import { buildImagePrompt, imageShapeFor, PIXEL_SHOTS, SHOTS } from './prompt.js?v=20261222163554';
-import { loadImage, plainText } from './render.js?v=20261222163554';
-import { ensurePhotoNote, photoNote } from './photo-note.js?v=20261222163554';
-import { extractPalette } from './palette.js?v=20261222163554';
-import { drawLettering, letteringCost, needsLettering, planCover } from './app-typo.js?v=20261222163554';
-import { $, CENTER, currentModel, currentSize, hasContent, isCutLayout, isUploaded, pictureLayout, slides, spotColor, state, toneBase, usesImage } from './app-state.js?v=20261222163554';
-import { hideNotice, notify } from './app-ui.js?v=20261222163554';
-import { requireKey } from './app-key.js?v=20261222163554';
-import { scheduleRender } from './app-cards.js?v=20261222163554';
-import { downloadZip } from './app-export.js?v=20261222163554';
+import { BRAND, CUTOUT_STYLE, IMAGE_STYLES } from './config.js?v=20261222163857';
+import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, getSpend, recordUsage } from './pricing.js?v=20261222163857';
+import { getProvider } from './providers/index.js?v=20261222163857';
+import { removeGreen } from './cutout.js?v=20261222163857';
+import { markPixel } from './pixel.js?v=20261222163857';
+import { buildImagePrompt, imageShapeFor, PIXEL_SHOTS, SHOTS } from './prompt.js?v=20261222163857';
+import { loadImage, plainText } from './render.js?v=20261222163857';
+import { ensurePhotoNote, photoNote } from './photo-note.js?v=20261222163857';
+import { extractPalette } from './palette.js?v=20261222163857';
+import { drawLettering, letteringCost, needsLettering, planCover } from './app-typo.js?v=20261222163857';
+import { $, CENTER, currentModel, currentSize, hasContent, isCutLayout, isUploaded, pictureLayout, slides, spotColor, state, toneBase, usesImage } from './app-state.js?v=20261222163857';
+import { hideNotice, notify } from './app-ui.js?v=20261222163857';
+import { requireKey } from './app-key.js?v=20261222163857';
+import { scheduleRender } from './app-cards.js?v=20261222163857';
+import { downloadZip } from './app-export.js?v=20261222163857';
 
 // ── 이미지 생성 ─────────────────────────────────
 
