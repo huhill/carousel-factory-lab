@@ -609,6 +609,19 @@ select.rough { background-image: var(--rough-line); background-origin: border-bo
 
 /* 첫 화면 */
 body.welcoming .workspace > :not(.welcome) { display: none; }
+/* 배경 그림 + 검은 반투명 막 (화면에 고정) */
+body.welcoming::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.85)), url("../assets/welcome-bg.webp") center / cover no-repeat;
+}
+body.welcoming .topbar { background: none; border-bottom: 0; }
+body.welcoming .lab-badge { background: rgba(255, 255, 255, 0.18); }
+body.welcoming .welcome, body.welcoming .site-footer { color: #fff; }
+body.welcoming .welcome-sub { color: rgba(255, 255, 255, 0.85); }
+body.welcoming .welcome textarea { color: var(--text); border-color: transparent; }
+body.welcoming .welcome-actions .ghost { color: #fff; border-color: rgba(255, 255, 255, 0.7); }
+body.welcoming .welcome-actions .ghost:hover:not(:disabled) { color: var(--text); border-color: #fff; background: #fff; }
+body.welcoming button.sample:hover:not(:disabled) { color: #fff; }
 .topbar { position: relative; }
 .site-logo button.link { display: block; line-height: 0; cursor: pointer; }
 .lab-badge { position: absolute; right: 16px; top: 12px; padding: 4px 10px; border-radius: 999px; background: var(--text); color: #fff; font-size: 12px; font-weight: 700; }
@@ -623,7 +636,7 @@ body.welcoming .workspace > :not(.welcome) { display: none; }
 .welcome h3 { margin: 40px 0 12px; font-size: 16px; }
 .welcome-samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; min-height: 200px; }
 button.sample { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; font-size: 13px; }
-button.sample canvas { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--border); }
+button.sample canvas { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
 button.sample:hover canvas, button.sample:focus-visible canvas { box-shadow: 0 0 0 3px var(--sub); }
 
 /* 작업 순서대로 묶은 버튼 */
