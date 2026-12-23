@@ -291,10 +291,20 @@ const CHECKS = [
     zoom.dispatchEvent(new win.Event('input'));
     await settle(win, 200);
     const pct = card.querySelector('.zoom-row output').textContent;
+    // 그냥 휠은 화면 스크롤(그림 그대로), Ctrl+휠만 크기 조정
+    const canvas = card.querySelector('canvas');
+    const box = canvas.getBoundingClientRect();
+    const roll = async (ctrlKey) => {
+      const e = new win.WheelEvent('wheel', { deltaY: 200, ctrlKey, clientX: box.left + box.width / 2, clientY: box.top + box.height * 0.25, bubbles: true, cancelable: true });
+      canvas.dispatchEvent(e);
+      await settle(win, 200);
+      return `${card.querySelector('.zoom-row output').textContent}${e.defaultPrevented ? '' : '(스크롤)'}`;
+    };
+    const wheel = `${await roll(false)},${await roll(true)}`;
     card.querySelector('[data-act="clear"]').click();
     await settle(win, 200);
     const back = !card.querySelector('[data-act="upload"]').hidden;
-    return `swap=${swapped} usage=${usage} tone=${base} zoom=${pct} back=${back}`;
+    return `swap=${swapped} usage=${usage} tone=${base} zoom=${pct} 휠=${wheel} back=${back}`;
   }],
   ['순서 끌어서 바꾸기', async (win, doc) => {
     const a = doc.querySelector('[data-id="body-1"]');
