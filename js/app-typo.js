@@ -1,15 +1,15 @@
 // 타이포그래피 썸네일: 카드 아래 글자 설정 줄 + 제목 글자 그리기 (그림은 app-generate 가 따로 만듦)
 
-import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261223094759';
-import { getProvider } from './providers/index.js?v=20261223094759';
-import { contrastRatio, loadImage, plainText } from './render.js?v=20261223094759';
+import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261223100653';
+import { getProvider } from './providers/index.js?v=20261223100653';
+import { contrastRatio, loadImage, plainText } from './render.js?v=20261223100653';
 import {
   bare, cutLettering, LETTER_QUALITY, LETTER_TEXT_USD, letteringIssue, letteringPrompt, normalizeTypo, pickedStyle, planLettering, readLettering, TYPO_STYLES, typoColor, typoShade,
-} from './lettering.js?v=20261223094759';
-import { $, currentModel, hasContent, slides, state } from './app-state.js?v=20261223094759';
-import { changed, hideNotice, notify } from './app-ui.js?v=20261223094759';
-import { requireKey } from './app-key.js?v=20261223094759';
-import { scheduleRender } from './app-cards.js?v=20261223094759';
+} from './lettering.js?v=20261223100653';
+import { $, currentModel, hasContent, slides, state } from './app-state.js?v=20261223100653';
+import { changed, hideNotice, notify } from './app-ui.js?v=20261223100653';
+import { requireKey } from './app-key.js?v=20261223100653';
+import { scheduleRender } from './app-cards.js?v=20261223100653';
 
 const isTypo = (slide) => slide?.kind === 'cover' && slide.layout === 'typo';
 const coverTitle = () => plainText(state.title).trim();

@@ -1,6 +1,6 @@
 // API 키 입력 창: 처음부터 묻지 않고, AI 를 실제로 쓰려는 순간에만 물음. 넣으면 하던 일이 그대로 이어짐
 
-import { $, state } from './app-state.js?v=20261223094759';
+import { $, state } from './app-state.js?v=20261223100653';
 
 let settle = null;
 
