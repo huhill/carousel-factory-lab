@@ -645,7 +645,15 @@ body.welcoming button.sample:hover:not(:disabled) { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .welcome-caret { animation: none; } }
 .welcome-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 6px; }
 .welcome-foot p { flex: 1; min-width: 0; margin: 0 0 0 8px; color: #ffb3a1; font-size: 13px; word-break: keep-all; }
-.welcome-foot .primary { flex: none; padding: 11px 18px; font-size: 15px; }
+/* 평소엔 엔터 화살표만, 마우스를 올리면 왼쪽으로 글자가 펼쳐짐 */
+.welcome-foot .primary { flex: none; display: flex; align-items: center; height: 44px; padding: 0 10px; border-radius: 10px; font-size: 15px; }
+.welcome-foot .primary svg { flex: none; }
+.welcome-foot .grow { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s; }
+.welcome-foot .grow > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+.welcome-foot .grow > span::after { content: ""; display: inline-block; width: 10px; }
+.welcome-foot .primary:focus-visible .grow { grid-template-columns: 1fr; opacity: 1; }
+@media (hover: hover) { .welcome-foot .primary:hover .grow { grid-template-columns: 1fr; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .welcome-foot .grow { transition: none; } }
 .welcome-links { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
 .welcome-links .link { padding: 8px 10px; color: rgba(255, 255, 255, 0.85); font-size: 14px; }
 .welcome-links .link:hover { color: #fff; }
