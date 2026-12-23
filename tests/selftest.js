@@ -896,7 +896,7 @@ const CHECKS = [
     const start = $('welcome').hidden;
     $('homeLogo').click();
     await settle(win, 200);
-    const home = !$('welcome').hidden && !$('welcomeBack').hidden && $('welcomeBlank').hidden;
+    const home = !$('welcome').hidden && !$('welcomeBack').hidden;
     const samples = doc.querySelectorAll('.sample');
     $('welcomeBack').click();
     await settle(win, 400);
@@ -916,7 +916,9 @@ const CHECKS = [
     win.localStorage.setItem(storeKey('cardnews.logo'), own);
     const loaded = new Promise((r) => { frame.onload = r; });
     const font = () => win.document.getElementById('titleFont').value;
-    const before = font();
+    win.document.getElementById('quality').value = 'low'; // 비용에 영향을 주는 설정은 템플릿을 열어도 내 것 그대로
+    win.document.getElementById('quality').dispatchEvent(new win.Event('change'));
+    await sleep(600);
     win.document.querySelectorAll('.sample')[2].click();
     await loaded;
     const doc = frame.contentWindow.document;
@@ -925,7 +927,7 @@ const CHECKS = [
     const $ = (id) => doc.getElementById(id);
     const key = (k) => win.localStorage.getItem(storeKey(k));
     const layout = () => doc.querySelector('[data-id="cover"] .layout-select').value;
-    const opened = `열림=${layout()} 장수=${doc.querySelectorAll('.slide-card').length} 안내=${$('notice').textContent.startsWith('예시를')} 예시로고=${Boolean(key('cardnews.sampleLogo'))} 글꼴=${font()} ${$('generate').textContent}`;
+    const opened = `열림=${layout()} 장수=${doc.querySelectorAll('.slide-card').length} 안내=${$('notice').textContent.startsWith('템플릿을')} 예시로고=${Boolean(key('cardnews.sampleLogo'))} 글꼴=${font()} ${$('generate').textContent}`;
     win.confirm = () => true;
     mockOpenAI(win);
     $('apiKey').value = 'sk-selftest-dummy';
@@ -934,7 +936,7 @@ const CHECKS = [
     $('composeSource').value = '검사용 원문입니다. '.repeat(20);
     $('composeRun').click();
     await settle(win, 1500);
-    return `${opened} → 내 글=${layout()} 제목=${JSON.parse(key('cardnews.draft.v1')).title} 예시로고=${Boolean(key('cardnews.sampleLogo'))} 내로고=${key('cardnews.logo') === own} 글꼴복귀=${font() === before && JSON.parse(key('cardnews.draft.v1')).settings.titleFont === before} ${$('generate').textContent}`;
+    return `${opened} → 내 글=${layout()} 제목=${JSON.parse(key('cardnews.draft.v1')).title} 예시로고=${Boolean(key('cardnews.sampleLogo'))} 내로고=${key('cardnews.logo') === own} 글꼴=${font()} 품질=${$('quality').value} 본문=${JSON.parse(key('cardnews.draft.v1')).bodies.map((b) => b.layout)} ${$('generate').textContent}`;
   }],
 ];
 

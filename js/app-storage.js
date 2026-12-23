@@ -4,14 +4,14 @@
 //  - 같은 이미지는 한 번만 저장 (여러 세트가 같은 그림을 써도 한 벌)
 //  - 이 브라우저에만 남음. 브라우저의 사이트 데이터를 지우면 함께 사라짐
 
-import { isPixel, markPixel } from './pixel.js?v=20261222173704';
-import { setSampleLogo } from './app-logo.js?v=20261222173704';
-import { photoNote, setPhotoNote } from './photo-note.js?v=20261222173704';
-import { loadImage } from './render.js?v=20261222173704';
-import { dbName } from './space.js?v=20261222173704';
-import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261222173704';
-import { motionData, restoreMotion } from './motion-state.js?v=20261222173704';
-import { restoreVoice, voiceData } from './app-voice.js?v=20261222173704';
+import { isPixel, markPixel } from './pixel.js?v=20261223094108';
+import { setSampleLogo } from './app-logo.js?v=20261223094108';
+import { photoNote, setPhotoNote } from './photo-note.js?v=20261223094108';
+import { loadImage } from './render.js?v=20261223094108';
+import { dbName } from './space.js?v=20261223094108';
+import { DRAFT_KEY, draftData, state, store, touchListeners } from './app-state.js?v=20261223094108';
+import { motionData, restoreMotion } from './motion-state.js?v=20261223094108';
+import { restoreVoice, voiceData } from './app-voice.js?v=20261223094108';
 
 const DB_NAME = new URLSearchParams(location.search).has('selftest') ? 'cardnews-selftest' : dbName('cardnews');
 const WORK_DELAY = 1500;
@@ -317,18 +317,16 @@ export async function openReview(job) {
   location.reload();
 }
 
-// ── 첫 화면 예시 ───────────────────────────────
+// ── 첫 화면 템플릿(예시) ───────────────────────────────
 
 const SAMPLE_KEY = 'cardnews.sample'; // 지금 편집기에 예시가 열려 있음
-const LOOK_KEY = 'cardnews.sampleLook'; // 예시를 열기 전 내 설정과 예시의 설정
-const lookOf = ({ settings, sizePreset, customW, customH }) => ({ settings, sizePreset, customW, customH });
-const savedLook = () => { try { return JSON.parse(store.get(LOOK_KEY) || 'null'); } catch { return null; } };
+// 템플릿에서 가져오는 설정은 디자인뿐. 모델·품질처럼 비용이 달라지는 것은 내 설정 그대로
+const DESIGN_KEYS = ['titleFont', 'bodyFont', 'align', 'colors', 'spotColor', 'imageStyle'];
 
-/** 예시를 벗어날 때. 예시가 열려 있었으면 { look } (look: 되돌릴 설정, 없으면 null) */
+/** 예시를 벗어날 때. 예시가 열려 있었으면 true */
 export function endSample() {
-  const was = store.get(SAMPLE_KEY) ? { look: savedLook() } : null;
+  const was = Boolean(store.get(SAMPLE_KEY));
   store.del(SAMPLE_KEY);
-  store.del(LOOK_KEY);
   setSampleLogo(null);
   return was;
 }
@@ -343,8 +341,8 @@ export function justOpenedSample() {
 /** 예시 세트 파일을 보관함에 넣지 않고 바로 편집기로 열기 */
 export async function openSampleFile(file) {
   const { work, logo } = await readSetFile(file);
-  // 예시에서 예시로 넘어가도 처음의 내 설정을 기억
-  store.set(LOOK_KEY, JSON.stringify({ mine: savedLook()?.mine ?? lookOf(state), sample: lookOf(work.draft) }));
+  const design = Object.fromEntries(DESIGN_KEYS.filter((k) => k in work.draft.settings).map((k) => [k, work.draft.settings[k]]));
+  work.draft.settings = { ...state.settings, ...design };
   clearTimeout(workTimer);
   touchListeners.delete(scheduleWorkSave);
   await put('meta', { ...work, setId: null }, 'work');
@@ -355,12 +353,20 @@ export async function openSampleFile(file) {
   location.reload();
 }
 
+const BLANK_KEY = 'cardnews.blank'; // 빈 세트로 시작하며 새로고침됨 (첫 화면을 다시 띄우지 않게)
+export function justStartedNew() {
+  const was = Boolean(store.get(BLANK_KEY));
+  store.del(BLANK_KEY);
+  return was;
+}
+
 /** 빈 새 세트로 시작 */
 export async function startNewSet() {
   clearTimeout(workTimer);
   touchListeners.delete(scheduleWorkSave);
   await del('meta', 'work');
   store.del(DRAFT_KEY);
+  store.set(BLANK_KEY, '1');
   endReview();
   endSample();
   location.reload();

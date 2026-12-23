@@ -1,13 +1,13 @@
-// 첫 화면: 작업도 키도 없는 사람에게만. 소개 한 줄 · 원문 칸 · 직접 고쳐 볼 수 있는 예시
+// 첫 화면: 작업도 키도 없는 사람에게만. 소개 한 줄 · 원문 칸 · 템플릿
 // 로고를 누르면 언제든 다시 볼 수 있음
 
-import { $, hasContent, slides, state } from './app-state.js?v=20261222173704';
-import { loadImage } from './render.js?v=20261222173704';
-import { notify } from './app-ui.js?v=20261222173704';
-import { scheduleRender } from './app-cards.js?v=20261222173704';
-import { justOpenedSample, listSets, openSampleFile } from './app-storage.js?v=20261222173704';
-import { requireKey } from './app-key.js?v=20261222173704';
-import { SAMPLES } from './samples.js?v=20261222173704';
+import { $, hasContent, slides, state } from './app-state.js?v=20261223094108';
+import { loadImage } from './render.js?v=20261223094108';
+import { notify } from './app-ui.js?v=20261223094108';
+import { scheduleRender } from './app-cards.js?v=20261223094108';
+import { justOpenedSample, justStartedNew, listSets, openSampleFile, startNewSet } from './app-storage.js?v=20261223094108';
+import { requireKey } from './app-key.js?v=20261223094108';
+import { SAMPLES } from './samples.js?v=20261223094108';
 
 const MIN_LENGTH = 30;
 
@@ -17,7 +17,6 @@ function show(on) {
   document.body.classList.toggle('welcoming', on);
   $('welcome').hidden = !on;
   $('welcomeBack').hidden = !hasWork();
-  $('welcomeBlank').hidden = hasWork();
   if (!on) scheduleRender(); // 숨어 있던 카드의 글자 상자 위치를 다시 맞춤
 }
 
@@ -36,19 +35,19 @@ async function make() {
 }
 
 async function openSample(sample) {
-  if (hasWork() && !confirm('지금 작업이 예시로 바뀝니다. 남겨둘 작업이면 먼저 보관함에 저장하세요. 예시를 열까요?')) return;
+  if (hasWork() && !confirm('지금 작업이 템플릿으로 바뀝니다. 남겨둘 작업이면 먼저 보관함에 저장하세요. 템플릿을 열까요?')) return;
   try {
     const res = await fetch(sample.file);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     await openSampleFile(await res.blob());
   } catch (e) {
     show(false);
-    notify(`예시를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요. (${e?.message || e})`, 'error');
+    notify(`템플릿을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요. (${e?.message || e})`, 'error');
   }
 }
 
 function tellOpened() {
-  notify('예시를 열었어요. 카드의 글자를 누르면 바로 고칠 수 있고, ZIP으로 받아 볼 수도 있어요. 키 없이 됩니다.');
+  notify('템플릿을 열었어요. 카드의 글자를 누르면 바로 고칠 수 있어요. "원문으로 구성"에 내 글을 넣으면 이 디자인으로 만들어 드려요.');
 }
 
 async function renderSamples() {
@@ -74,11 +73,15 @@ async function renderSamples() {
 export function startWelcome() {
   $('welcomeMake').addEventListener('click', make);
   $('welcomeSource').addEventListener('input', () => { $('welcomeError').hidden = true; });
-  $('welcomeBlank').addEventListener('click', () => show(false));
+  $('welcomeBlank').addEventListener('click', async () => {
+    if (!hasWork()) { show(false); return; }
+    if (confirm('빈 카드로 시작합니다. 지금 작업은 보관함에 저장하지 않았다면 사라집니다. 시작할까요?')) await startNewSet();
+  });
+  // 검은 상자 아무 데나 눌러도 입력칸으로
+  document.querySelector('.welcome-box').addEventListener('click', (e) => { if (!e.target.closest('button')) $('welcomeSource').focus(); });
   $('welcomeBack').addEventListener('click', () => show(false));
-  $('welcomeLibrary').addEventListener('click', () => $('libraryOpen').click());
   $('homeLogo').addEventListener('click', () => { show(true); window.scrollTo(0, 0); });
-  if (!state.apiKey && !hasWork()) show(true);
+  if (!justStartedNew() && !state.apiKey && !hasWork()) show(true);
 }
 
 /** 보관함과 글꼴까지 준비된 뒤: 저장한 세트가 있거나 작업이 있으면 편집 화면으로 */

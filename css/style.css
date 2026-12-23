@@ -625,9 +625,6 @@ body.welcoming .topbar { background: none; border-bottom: 0; }
 body.welcoming .lab-badge { background: rgba(255, 255, 255, 0.18); }
 body.welcoming .welcome, body.welcoming .site-footer { color: #fff; }
 body.welcoming .welcome-sub { color: rgba(255, 255, 255, 0.85); }
-body.welcoming .welcome textarea { color: var(--text); border-color: transparent; }
-body.welcoming .welcome-actions .ghost { color: #fff; border-color: rgba(255, 255, 255, 0.7); }
-body.welcoming .welcome-actions .ghost:hover:not(:disabled) { color: var(--text); border-color: #fff; background: #fff; }
 body.welcoming button.sample:hover:not(:disabled) { color: #fff; }
 .topbar { position: relative; }
 .site-logo button.link { display: block; line-height: 0; cursor: pointer; }
@@ -635,11 +632,23 @@ body.welcoming button.sample:hover:not(:disabled) { color: #fff; }
 .welcome { max-width: 860px; margin: 0 auto; padding: 28px 0 16px; text-align: center; }
 .welcome h2 { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; word-break: keep-all; }
 .welcome-sub { margin: 8px 0 22px; color: var(--muted); font-size: 16px; }
-.welcome-box { max-width: 620px; margin: 0 auto; }
-.welcome-box textarea { word-break: keep-all; padding: 14px 16px; font-size: 16px; border-radius: var(--radius); }
-.welcome-box .notice { margin: 8px 0 0; }
-.welcome-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
-.welcome-actions .primary { padding: 12px 24px; font-size: 16px; }
+/* 검은 입력창: 글은 위에서만 스크롤되고 버튼 자리는 따로 */
+.welcome-box { max-width: 620px; margin: 0 auto; padding: 6px; background: #000; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 16px; text-align: left; cursor: text; }
+.welcome-box:focus-within { border-color: #fff; }
+.welcome-field { position: relative; }
+.welcome-field textarea { display: block; width: 100%; height: 132px; padding: 12px 14px; border: 0; outline: 0; box-shadow: none; resize: none; background: none; color: #fff; caret-color: #fff; font-size: 16px; line-height: 1.6; word-break: keep-all; color-scheme: dark; }
+.welcome-field textarea::placeholder { color: rgba(255, 255, 255, 0.6); opacity: 1; }
+/* 누르기 전에도 깜빡이는 커서. 칸을 누르거나 글이 있으면 진짜 커서로 */
+.welcome-caret { position: absolute; left: 8px; top: 14px; width: 2px; height: 22px; background: #fff; pointer-events: none; animation: caret 1.1s steps(1) infinite; }
+.welcome-field textarea:focus + .welcome-caret, .welcome-field textarea:not(:placeholder-shown) + .welcome-caret { display: none; }
+@keyframes caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .welcome-caret { animation: none; } }
+.welcome-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 6px; }
+.welcome-foot p { flex: 1; min-width: 0; margin: 0 0 0 8px; color: #ffb3a1; font-size: 13px; word-break: keep-all; }
+.welcome-foot .primary { flex: none; padding: 11px 18px; font-size: 15px; }
+.welcome-links { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.welcome-links .link { padding: 8px 10px; color: rgba(255, 255, 255, 0.85); font-size: 14px; }
+.welcome-links .link:hover { color: #fff; }
 .welcome h3 { margin: 40px 0 12px; font-size: 16px; }
 .welcome-samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; min-height: 200px; }
 button.sample { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; font-size: 13px; }

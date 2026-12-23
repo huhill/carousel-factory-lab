@@ -1,19 +1,19 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { restoreLook } from './app-settings.js?v=20261222173704';
-import { endSample } from './app-storage.js?v=20261222173704';
-import { loadSavedLogo } from './app-logo.js?v=20261222173704';
-import { COVER_LAYOUTS, MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261222173704';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261222173704';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261222173704';
-import { resolveKind } from './notice.js?v=20261222173704';
-import { composeOnce } from './compose-check.js?v=20261222173704';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261222173704';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261222173704';
-import { $, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261222173704';
-import { changed, notify } from './app-ui.js?v=20261222173704';
-import { requireKey } from './app-key.js?v=20261222173704';
-import { updateActions } from './app-generate.js?v=20261222173704';
+import { endSample } from './app-storage.js?v=20261223094108';
+import { normalizeTypo } from './lettering.js?v=20261223094108';
+import { loadSavedLogo } from './app-logo.js?v=20261223094108';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261223094108';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223094108';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261223094108';
+import { resolveKind } from './notice.js?v=20261223094108';
+import { composeOnce } from './compose-check.js?v=20261223094108';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223094108';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261223094108';
+import { $, CENTER, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261223094108';
+import { changed, notify } from './app-ui.js?v=20261223094108';
+import { requireKey } from './app-key.js?v=20261223094108';
+import { updateActions } from './app-generate.js?v=20261223094108';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -111,6 +111,13 @@ export async function runCompose() {
 }
 
 /** 받은 글을 카드에 반영하고 알림 */
+/** 열려 있는 템플릿의 본문 형식 (글 장이 모두 이미지 강조형이면 내 글도 그렇게) */
+function templateLook() {
+  const texts = state.bodies.filter((b) => b.layout !== 'schedule');
+  const { textPos = 'bottom', textStyle = 'shadow' } = texts[0] ?? {};
+  return { layout: texts.length && texts.every((b) => b.layout === 'image') ? 'image' : 'basic', textPos, textStyle };
+}
+
 function finishCompose(data, opts, usd, effort) {
   const result = normalizeComposition(data);
   // 원문 정보가 부족하면 카드는 그대로 두고 창에서 안내만
@@ -118,15 +125,19 @@ function finishCompose(data, opts, usd, effort) {
     throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'}`);
   }
   state.origin = makeOrigin(result, opts, { route: 'compose', effort });
-  // 예시 위에 내 글을 넣으면 예시의 표지·로고·글꼴·색은 빼고 시작
-  const sample = endSample();
-  if (sample) {
-    restoreLook(sample.look);
-    Object.assign(state.cover, { image: null, source: null, status: 'idle', isBase: false, stickers: [], lettering: null, layout: COVER_LAYOUTS[0].id, credit: '', subtitle: '' });
+  // 템플릿 위에 내 글을 넣으면 디자인(글꼴·색·톤·표지와 본문 형식)만 남기고 그림·로고는 비움
+  const look = endSample() ? templateLook() : null;
+  if (look) {
+    Object.assign(state.cover, {
+      image: null, source: null, status: 'idle', isBase: false, focus: CENTER(), stickers: [], lettering: null, letterStatus: 'idle', credit: '', subtitle: '',
+      typo: normalizeTypo({ style: state.cover.typo.style, dark: state.cover.typo.dark, shade: state.cover.typo.shade }),
+    });
+    if (look.layout === 'image') result.slides.forEach((sl) => { if (sl.layout === 'basic') sl.layout = 'image'; });
     loadSavedLogo().then(changed);
   }
   const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : '';
   const flagged = applyComposition(result, opts.source + modernBlock(opts.modern));
+  if (look) state.bodies.forEach((b) => Object.assign(b, { textPos: look.textPos, textStyle: look.textStyle }));
   const count = opts.slideCount;
   const fewer = count !== 'auto' && result.slides.length < count
     ? ` 원문 내용에 맞춰 본문을 ${count}장 대신 ${result.slides.length}장으로 줄였어요.` : '';
