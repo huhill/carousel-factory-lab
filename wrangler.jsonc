@@ -1,0 +1,8 @@
+{
+  // factory.huhil.kr (Cloudflare Workers, 정적 파일만). main 에 올리면 자동 배포
+  "name": "carousel-factory-lab",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./" }
+}
