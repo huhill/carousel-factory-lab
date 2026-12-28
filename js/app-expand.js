@@ -1,9 +1,9 @@
 // 원문 창의 '자료 찾아서 채우기': 짧은 글을 검색으로 늘려 원문 칸에 넣고, 문단마다 출처를 보여 줌
 
-import { addSpend, formatKrw } from './pricing.js?v=20261228105619';
-import { EXPAND_ESTIMATE, expandBrief } from './expand.js?v=20261228105619';
-import { requireKey } from './app-key.js?v=20261228105619';
-import { $, state } from './app-state.js?v=20261228105619';
+import { addSpend, formatKrw } from './pricing.js?v=20261228142040';
+import { EXPAND_ESTIMATE, expandBrief } from './expand.js?v=20261228142040';
+import { requireKey } from './app-key.js?v=20261228142040';
+import { $, state } from './app-state.js?v=20261228142040';
 
 const SHORT = 200; // 이보다 짧으면 채우기를 권함
 const LONG = 600; // 이보다 길면 이미 원문이라 채우지 않음

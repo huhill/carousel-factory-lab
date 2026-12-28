@@ -1,6 +1,6 @@
 // 상태 · 저장 · 장 목록 · 색/톤 계산 (다른 모듈이 공통으로 쓰는 값)
 
-import { isPixel } from './pixel.js?v=20261228105619';
+import { isPixel } from './pixel.js?v=20261228142040';
 import {
   BRAND,
   DEFAULT_BODY_COUNT,
@@ -10,14 +10,14 @@ import {
   RETIRED_SIZES,
   SIZE_PRESETS,
   SLIDE_LAYOUTS, COVER_LAYOUTS,
-} from './config.js?v=20261228105619';
-import { contrastText } from './render.js?v=20261228105619';
-import { isFillCover, normalizeTypo } from './lettering.js?v=20261228105619';
-import { lookPicture, normalizeLook } from './cover-look.js?v=20261228105619';
-import { readOrigin } from './compose.js?v=20261228105619';
-import { storeKey } from './space.js?v=20261228105619';
-import { readIssues } from './fact-check.js?v=20261228105619';
-import { fontById } from './fonts.js?v=20261228105619';
+} from './config.js?v=20261228142040';
+import { contrastText } from './render.js?v=20261228142040';
+import { isFillCover, normalizeTypo } from './lettering.js?v=20261228142040';
+import { lookPicture, normalizeLook } from './cover-look.js?v=20261228142040';
+import { readOrigin } from './compose.js?v=20261228142040';
+import { storeKey } from './space.js?v=20261228142040';
+import { readIssues } from './fact-check.js?v=20261228142040';
+import { fontById } from './fonts.js?v=20261228142040';
 
 export const $ = (id) => document.getElementById(id);
 export const DRAFT_KEY = 'cardnews.draft.v1';

@@ -1,14 +1,14 @@
 // '무료 사진 찾기' 창 · Ctrl+V 로 사진 붙여넣기
 // 실험실(공개용)은 무료 공개 사진만 찾음. 인터넷 전체 검색(searchWeb)은 메인·미리보기에서만 씀
 
-import { $, canHoldImage, CREDIT_LAYOUTS, slides, state } from './app-state.js?v=20261228105619';
-import { plainText } from './render.js?v=20261228105619';
-import { changed, notify } from './app-ui.js?v=20261228105619';
-import { setUploadedImage } from './app-media.js?v=20261228105619';
-import { updateActions } from './app-generate.js?v=20261228105619';
-import { requireKey } from './app-key.js?v=20261228105619';
-import { addSpend, formatKrw } from './pricing.js?v=20261228105619';
-import { fetchPhoto, SEARCH_ESTIMATE, searchFree } from './photo-search.js?v=20261228105619';
+import { $, canHoldImage, CREDIT_LAYOUTS, slides, state } from './app-state.js?v=20261228142040';
+import { plainText } from './render.js?v=20261228142040';
+import { changed, notify } from './app-ui.js?v=20261228142040';
+import { setUploadedImage } from './app-media.js?v=20261228142040';
+import { updateActions } from './app-generate.js?v=20261228142040';
+import { requireKey } from './app-key.js?v=20261228142040';
+import { addSpend, formatKrw } from './pricing.js?v=20261228142040';
+import { fetchPhoto, SEARCH_ESTIMATE, searchFree } from './photo-search.js?v=20261228142040';
 
 let slotId = null;      // 창이 열려 있는 장
 let picked = null;      // 막혀서 복사해 넣어야 하는 사진

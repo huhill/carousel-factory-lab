@@ -1,22 +1,22 @@
 // AI 이미지 생성 · 예상/실제 비용 · 톤 기준 표시 · 로딩 화면
 
-import { BRAND, CUTOUT_STYLE, IMAGE_STYLES } from './config.js?v=20261228105619';
-import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, getSpend, recordUsage } from './pricing.js?v=20261228105619';
-import { getProvider } from './providers/index.js?v=20261228105619';
-import { removeGreen } from './cutout.js?v=20261228105619';
-import { markPixel } from './pixel.js?v=20261228105619';
-import { buildImagePrompt, imageShapeFor, PIXEL_SHOTS, SHOTS } from './prompt.js?v=20261228105619';
-import { loadImage, plainText } from './render.js?v=20261228105619';
-import { ensurePhotoNote, photoNote } from './photo-note.js?v=20261228105619';
-import { extractPalette } from './palette.js?v=20261228105619';
-import { hasTypo } from './cover-look.js?v=20261228105619';
-import { drawLettering, letteringCost, needsLettering, planCover } from './app-typo.js?v=20261228105619';
-import { $, CENTER, currentModel, currentSize, hasContent, isCutLayout, isUploaded, drawsImage, pictureLayout, slides, spotColor, state, storyText, toneBase, usesImage } from './app-state.js?v=20261228105619';
-import { hideNotice, notify } from './app-ui.js?v=20261228105619';
-import { requireKey } from './app-key.js?v=20261228105619';
-import { dropAutoCredit } from './app-media.js?v=20261228105619';
-import { scheduleRender } from './app-cards.js?v=20261228105619';
-import { downloadZip } from './app-export.js?v=20261228105619';
+import { BRAND, CUTOUT_STYLE, IMAGE_STYLES } from './config.js?v=20261228142040';
+import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, getSpend, recordUsage } from './pricing.js?v=20261228142040';
+import { getProvider } from './providers/index.js?v=20261228142040';
+import { removeGreen } from './cutout.js?v=20261228142040';
+import { markPixel } from './pixel.js?v=20261228142040';
+import { buildImagePrompt, imageShapeFor, PIXEL_SHOTS, SHOTS } from './prompt.js?v=20261228142040';
+import { loadImage, plainText } from './render.js?v=20261228142040';
+import { ensurePhotoNote, photoNote } from './photo-note.js?v=20261228142040';
+import { extractPalette } from './palette.js?v=20261228142040';
+import { hasTypo } from './cover-look.js?v=20261228142040';
+import { drawLettering, letteringCost, needsLettering, planCover } from './app-typo.js?v=20261228142040';
+import { $, CENTER, currentModel, currentSize, hasContent, isCutLayout, isUploaded, drawsImage, pictureLayout, slides, spotColor, state, storyText, toneBase, usesImage } from './app-state.js?v=20261228142040';
+import { hideNotice, notify } from './app-ui.js?v=20261228142040';
+import { requireKey } from './app-key.js?v=20261228142040';
+import { dropAutoCredit } from './app-media.js?v=20261228142040';
+import { scheduleRender } from './app-cards.js?v=20261228142040';
+import { downloadZip } from './app-export.js?v=20261228142040';
 
 // ── 이미지 생성 ─────────────────────────────────
 
