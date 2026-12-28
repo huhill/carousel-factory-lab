@@ -1,26 +1,28 @@
 // 타이포그래피 썸네일: 카드 아래 글자 설정 줄 + 제목 글자 그리기 (그림은 app-generate 가 따로 만듦)
 
-import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261228093511';
-import { getProvider } from './providers/index.js?v=20261228093511';
-import { contrastRatio, loadImage, plainText } from './render.js?v=20261228093511';
+import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261228101838';
+import { getProvider } from './providers/index.js?v=20261228101838';
+import { contrastRatio, loadImage, plainText } from './render.js?v=20261228101838';
 import {
-  bare, cutLettering, dropRetired, LETTER_QUALITY, LETTER_TEXT_USD, letteringIssue, letteringPrompt, normalizeTypo, pickedStyle, planLettering, readLettering, TYPO_STYLES, typoColor, typoShade,
-} from './lettering.js?v=20261228093511';
-import { $, currentModel, hasContent, slides, state, storyText } from './app-state.js?v=20261228093511';
-import { changed, hideNotice, notify } from './app-ui.js?v=20261228093511';
-import { toggleSettings } from './app-settings.js?v=20261228093511';
-import { updateLetters } from './app-letters.js?v=20261228093511';
-import { scheduleRender } from './app-cards.js?v=20261228093511';
+  bare, cutLettering, dropRetired, LETTER_QUALITY, LETTER_TEXT_USD, letteringIssue, letteringPrompt, normalizeTypo, pickedStyle, planLettering, typoFor, readLettering, TYPO_STYLES, typoColor, typoShade,
+} from './lettering.js?v=20261228101838';
+import { hasTypo } from './cover-look.js?v=20261228101838';
+import { $, currentModel, effectiveColors, hasContent, isFillCover, slides, state, storyText } from './app-state.js?v=20261228101838';
+import { changed, hideNotice, notify } from './app-ui.js?v=20261228101838';
+import { toggleSettings } from './app-settings.js?v=20261228101838';
+import { updateLetters } from './app-letters.js?v=20261228101838';
+import { scheduleRender } from './app-cards.js?v=20261228101838';
 
-const isTypo = (slide) => slide?.kind === 'cover' && slide.layout === 'typo';
+/** 글자가 놓일 띠 색 (띠가 아니면 '') */
+const ground = () => (state.cover.layout === 'band' ? effectiveColors().coverPanel : '');
 const coverTitle = () => plainText(state.title).trim();
 
 /** 글자를 새로 그려야 하는지: 아직 없거나, 제목이 바뀜 */
-export const needsLettering = (slide) => isTypo(slide)
+export const needsLettering = (slide) => hasTypo(slide)
   && (!state.cover.lettering || bare(state.cover.typo.title) !== bare(coverTitle()));
 
 /** 글자 한 번 그리는 값 (아이디어·검사 포함, USD). 모르면 null */
-export function letteringCost(typo = state.cover.typo, model = currentModel()) {
+export function letteringCost(typo = typoFor(state.cover.typo, state.cover.layout), model = currentModel()) {
   const one = estimateCost(model, LETTER_QUALITY, getProvider('openai').sizeFor(pickedStyle(typo).shape));
   return one ? { usd: one.usd + LETTER_TEXT_USD, measured: one.measured } : null;
 }
@@ -31,12 +33,12 @@ export async function planCover() {
   slot.letterStatus = 'loading';
   slot.letterError = '';
   scheduleRender();
-  const { style, picked } = dropRetired(slot.typo); // 뺀 스타일(손글씨)로 그린 카드는 새로 고름
+  const { style, picked } = typoFor(dropRetired(slot.typo), slot.layout); // 뺀 스타일(손글씨)로 그린 카드는 새로 고름
   // 그림이 이미 있으면 'AI가 고름'이어도 그 그림에 맞춘 스타일을 유지
   const fixed = style === 'auto' && slot.image && picked ? picked : style;
   try {
     const plan = await planLettering({
-      apiKey: state.apiKey, title: coverTitle(), story: state.bodies.map((b) => plainText(storyText(b))).join(' / '), typo: { ...slot.typo, style: fixed, picked },
+      apiKey: state.apiKey, title: coverTitle(), story: state.bodies.map((b) => plainText(storyText(b))).join(' / '), typo: { ...slot.typo, style: fixed, picked }, layout: slot.layout,
     });
     // 기다리는 동안 바꾼 자리·크기·배경·칠은 지킴
     const { dx, dy, size, dark, shade, paint, split } = slot.typo;
@@ -55,8 +57,9 @@ export async function drawLettering(provider) {
   const title = coverTitle();
   const { typo } = slot;
   const model = currentModel();
+  const made = `${pickedStyle(typo).id}|${typoColor(typo, ground())}`;
   try {
-    const { prompt, shape } = letteringPrompt(typo, title);
+    const { prompt, shape } = letteringPrompt(typo, title, ground());
     const { src, usage } = await provider.generate({ prompt, shape, quality: LETTER_QUALITY, model, apiKey: state.apiKey });
     const usd = usage ? costFromUsage(model, usage) : null;
     if (usd != null) {
@@ -67,7 +70,7 @@ export async function drawLettering(provider) {
     if (!cut) throw new Error('글자 배경을 깨끗하게 지우지 못했어요. 글자를 다시 뽑아주세요.');
     slot.lettering = await loadImage(cut);
     slot.letterUsd = usd;
-    slot.typo = { ...slot.typo, paint: [], split: null, title, read: '', made: madeKey(typo) };
+    slot.typo = { ...slot.typo, paint: [], split: null, title, read: '', made };
     scheduleRender();
     const read = await readLettering(slot.lettering, state.apiKey);
     slot.typo = { ...slot.typo, read };
@@ -78,7 +81,6 @@ export async function drawLettering(provider) {
   }
   changed();
 }
-const madeKey = (typo) => `${pickedStyle(typo).id}|${typoColor(typo)}`;
 
 async function redraw() {
   const cover = slides()[0];
@@ -149,7 +151,7 @@ export function initTypoRow(card) {
 export function updateTypoRow(card, slide) {
   const ui = card.typo;
   if (!ui) return '';
-  ui.row.hidden = !isTypo(slide);
+  ui.row.hidden = !hasTypo(slide);
   // 글자가 없거나 새로 그리는 중이면 칠하기를 끔
   if (ui.row.hidden || !state.cover.lettering || state.cover.letterStatus === 'loading') card.painting = false;
   if (ui.row.hidden) card.letters = null;
@@ -159,8 +161,9 @@ export function updateTypoRow(card, slide) {
   const loading = letterStatus === 'loading';
   const picked = typo.style === 'auto' && typo.picked ? ` (${pickedStyle(typo).label})` : '';
   ui.style.options[0].text = `AI가 고름${picked}`;
+  ui.style.querySelector('[value="fill"]').disabled = slide.layout === 'band'; // 단색 면을 쓰는 스타일이라 띠와는 안 맞음
   if (document.activeElement !== ui.style) ui.style.value = typo.style;
-  if (document.activeElement !== ui.color) ui.color.value = typoColor(typo);
+  if (document.activeElement !== ui.color) ui.color.value = typoColor(typo, ground());
   ui.color.hidden = typo.style === 'auto' && !typo.picked;
   if (document.activeElement !== ui.idea) ui.idea.value = typo.idea;
   ui.draw.textContent = lettering ? '글자 다시 뽑기' : '글자 그리기';
@@ -175,6 +178,7 @@ export function updateTypoRow(card, slide) {
   ui.paintColor.hidden = !card.painting;
   ui.unpaint.hidden = !typo.paint.length;
   const arrangeNote = updateLetters(card, state.cover, loading);
+  ui.dark.closest('.typo-shade').hidden = slide.layout !== 'typo'; // 예전 형식만. 기본형은 '어두운 배경'에서
   ui.dark.checked = typo.dark;
   ui.shade.hidden = ui.shadeOut.hidden = !typo.dark;
   if (document.activeElement !== ui.shade) ui.shade.value = Math.round(typo.shade * 100);
@@ -187,7 +191,12 @@ export function updateTypoRow(card, slide) {
   if (loading) return '';
   if (letterStatus === 'error') return `글자 그리기 실패: ${letterError}`;
   if (!lettering) return '';
+  const [madeStyle, madeColor] = typo.made.split('|');
+  // 글자 뒤에 깔리는 색: 띠 색, 또는 충분히 어두운 배경
+  const { look } = state.cover;
+  const dark = slide.layout === 'typo' ? typoShade(typo) : slide.layout === 'classic' && look.shade !== 'none' && !isFillCover(slide) ? look.amount : 0;
+  const back = ground() || (dark >= 0.5 ? '#000000' : '');
   return letteringIssue(typo, coverTitle())
-    || (typo.made && typo.made !== madeKey(typo) ? '글자 스타일이나 색은 글자를 다시 뽑아야 바뀌어요.' : '')
-    || (typoShade(typo) >= 0.5 && !typo.paint.length && contrastRatio(typoColor(typo), '#000000') < 3 ? '글자색이 어두워 검은 배경에 묻힐 수 있어요. 조각 칠하기로 밝은 색을 칠해보세요.' : '');
+    || (typo.made && (madeStyle !== pickedStyle(typo).id || (typo.color && typo.color !== madeColor)) ? '글자 스타일이나 색은 글자를 다시 뽑아야 바뀌어요.' : '')
+    || (!typo.paint.length && back && contrastRatio(madeColor || typoColor(typo), back) < (slide.layout === 'band' ? 1.6 : 3) ? '글자색이 배경에 묻힐 수 있어요. 조각 칠하기로 잘 보이는 색을 칠해보세요.' : '');
 }

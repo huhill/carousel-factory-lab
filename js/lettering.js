@@ -4,10 +4,11 @@
 //  ③ cutLettering : 단색 배경 지우고 글자만 남김 (무료)
 //  ④ readLettering : 글 모델이 그려진 글자를 다시 읽어 제목과 비교 (몇 원)
 
-import { normalizeSplit } from './letter-split.js?v=20261228093511';
-import { TEXT_MODEL } from './config.js?v=20261228093511';
-import { addSpend } from './pricing.js?v=20261228093511';
-import { requestStructured } from './providers/openai-text.js?v=20261228093511';
+import { hasTypo } from './cover-look.js?v=20261228101838';
+import { normalizeSplit } from './letter-split.js?v=20261228101838';
+import { TEXT_MODEL } from './config.js?v=20261228101838';
+import { addSpend } from './pricing.js?v=20261228101838';
+import { requestStructured } from './providers/openai-text.js?v=20261228101838';
 
 /** 글자 그림은 늘 중간 품질: 높은 품질과 차이가 작고 값은 1/4 */
 export const LETTER_QUALITY = 'medium';
@@ -74,7 +75,18 @@ export function normalizeTypo(t) {
 /** 뺀 스타일이면 'AI가 고름'으로 되돌림 (새로 그릴 때) */
 export const dropRetired = (typo) => (pickedStyle(typo).retired ? { ...typo, style: 'auto', picked: '' } : typo);
 export const pickedStyle = (typo) => typoStyle(typo.style === 'auto' ? typo.picked : typo.style);
-export const typoColor = (typo) => typo.color || pickedStyle(typo).color;
+/** 글자색. ground = 글자가 놓일 띠 색: 스타일 기본색이 띠에 묻히면 어두운(밝은) 색으로 */
+export function typoColor(typo, ground = '') {
+  const { color } = pickedStyle(typo);
+  if (typo.color || !HEX.test(ground)) return typo.color || color;
+  const lum = (hex) => { const [r, g, b] = rgb(hex); return r * 0.3 + g * 0.59 + b * 0.11; };
+  return Math.abs(lum(color) - lum(ground)) >= 90 ? color : lum(ground) > 128 ? '#1D1D1F' : '#FFFFFF';
+}
+/** 기본형(또는 예전 타이포그래피 형식)의 '꽉 채움': 단색 면 위에 글자, 그 앞에 오려낸 주인공 */
+export const isFillCover = (slide) => hasTypo(slide) && slide.layout !== 'band' && pickedStyle(normalizeTypo(slide.typo)).id === 'fill';
+/** 상단 띠에는 '꽉 채움'을 쓸 수 없어 새로 고르게 함 */
+export const typoFor = (typo, layout) => (layout === 'band' && pickedStyle(typo).id === 'fill'
+  ? { ...typo, style: typo.style === 'fill' ? 'auto' : typo.style, picked: '' } : typo);
 
 /** 배경에 까는 검은 막의 진하기 (꺼져 있으면 0) */
 export const typoShade = (typo) => (typo.dark ? typo.shade : 0);
@@ -118,8 +130,9 @@ const ownLines = (title) => title.split('\n').map((l) => l.trim()).filter(Boolea
  * 글자를 그리기 전에 정할 것을 채워 돌려줌. 사람이 쓴 아이디어는 그대로 두고, 이 제목으로 이미 정한 게 있으면 다시 묻지 않음
  * @param {string} title 꾸밈 표시를 뺀 제목
  */
-export async function planLettering({ apiKey, title, story = '', typo: saved }) {
-  const typo = dropRetired(saved);
+export async function planLettering({ apiKey, title, story = '', typo: saved, layout = 'classic' }) {
+  const typo = typoFor(dropRetired(saved), layout);
+  const styles = LIVE_STYLES.filter((t) => layout !== 'band' || t.id !== 'fill');
   const known = typo.style !== 'auto' || typo.picked;
   const sameTitle = bare(typo.ideaFor) === bare(title);
   if (typo.idea.trim() && known && (sameTitle || typo.ideaBy === 'user')) {
@@ -134,12 +147,12 @@ export async function planLettering({ apiKey, title, story = '', typo: saved }) 
       typo.style !== 'auto' ? `스타일은 ${typo.style} 로 정해져 있다.` : '',
     ].filter(Boolean).join('\n\n'),
     schemaName: 'cover_lettering',
-    schema: PLAN_SCHEMA,
+    schema: { ...PLAN_SCHEMA, properties: { ...PLAN_SCHEMA.properties, style: { type: 'string', enum: styles.map((t) => t.id) } } },
   });
   const lines = (data.lines ?? []).map((l) => String(l).trim()).filter(Boolean);
   return {
     ...typo,
-    picked: LIVE_STYLES.some((t) => t.id === data.style) ? data.style : 'puffy',
+    picked: styles.some((t) => t.id === data.style) ? data.style : 'puffy',
     ...(typo.ideaBy === 'user' && typo.idea.trim() ? {} : { idea: String(data.idea ?? '').trim().slice(0, 400), ideaBy: 'ai' }),
     ideaFor: title,
     keyWords: String(data.key_words ?? '').trim(),
@@ -174,9 +187,9 @@ function spelling(lines) {
 }
 
 /** @returns {{prompt:string, shape:string}} */
-export function letteringPrompt(typo, title) {
+export function letteringPrompt(typo, title, ground = '') {
   const style = pickedStyle(typo);
-  const color = typoColor(typo);
+  const color = typoColor(typo, ground);
   const lines = typo.lines.length ? typo.lines : ownLines(title);
   const key = greenish(color) ? 'magenta (#FF00FF)' : 'green (#00FF00)';
   const [r, g, b] = rgb(color);

@@ -1,15 +1,16 @@
 // 캔버스 렌더러: 슬라이드 하나를 지정 해상도로 그립니다.
 // 모든 수치는 1080px 기준으로 잡고 짧은 변 길이에 비례해 축소/확대합니다.
 
-import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261228093511';
-import { fontStack } from './fonts.js?v=20261228093511';
-import { isPixel } from './pixel.js?v=20261228093511';
-import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261228093511';
-import { drawSplit, frameOf, isMoved } from './letter-split.js?v=20261228093511';
-import { paintedLettering } from './letter-paint.js?v=20261228093511';
-import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261228093511';
-import { drawCuration } from './curation.js?v=20261228093511';
-import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261228093511';
+import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261228101838';
+import { fontStack } from './fonts.js?v=20261228101838';
+import { isPixel } from './pixel.js?v=20261228101838';
+import { isFillCover, normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261228101838';
+import { hasTypo, normalizeLook } from './cover-look.js?v=20261228101838';
+import { drawSplit, frameOf, isMoved } from './letter-split.js?v=20261228101838';
+import { paintedLettering } from './letter-paint.js?v=20261228101838';
+import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261228101838';
+import { drawCuration } from './curation.js?v=20261228101838';
+import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261228101838';
 
 /** 이번 렌더의 색: config 의 브랜드 색 + 설정에서 바꾼 색 */
 let C = { ...BRAND.colors };
@@ -202,50 +203,106 @@ function drawSlide(canvas, slide, { width, height, logo, bodyImages, fonts }) {
 const TALL_RATIO = 1.6;
 const tallBottom = (W, H, s) => (H / W > TALL_RATIO ? 380 * s : 0);
 
-function drawCover(ctx, W, H, s, fonts, { title, subtitle, credit, image, focus }) {
-  fillBehindCutout(ctx, image, 0, 0, W, H);
-  if (image) drawImageCover(ctx, image, 0, 0, W, H, focus, true);
-  else drawPlaceholder(ctx, 0, 0, W, H, s, fonts.body);
-
-  const shade = ctx.createLinearGradient(0, H * 0.35, 0, H);
-  shade.addColorStop(0, 'rgba(0,0,0,0)');
-  shade.addColorStop(1, 'rgba(0,0,0,0.78)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, W, H);
-
-  const m = 80 * s;
-  const empty = !title.trim();
-  const font = fonts.title;
-  const fit = fitText(ctx, empty ? PLACEHOLDERS.title : title, {
-    font,
-    weight: font.weights.heavy,
-    maxWidth: W - m * 2,
-    maxLines: 3,
-    size: 96 * s,
-    minSize: 56 * s,
-    tracking: -0.03,
-    lineHeight: 1.28,
-  });
-  const lineH = fit.size * 1.28;
+/**
+ * 기본형: 사진 전체 + 제목. 제목 자리(위·중간·아래)와 어두운 배경(텍스트 뒤만·전체·없음)은 slide.look 에서.
+ * 타이포그래피가 켜져 있고 그린 글자가 있으면 글꼴 제목 대신 그 글자를 얹음 (제목을 고치는 동안은 글꼴로)
+ */
+function drawCover(ctx, W, H, s, fonts, slide) {
+  const { title, subtitle, credit, image, focus, lettering } = slide;
+  const look = normalizeLook(slide.look);
+  const tall = tallBottom(W, H, s);
+  const middle = look.pos === 'middle';
+  const m = (middle ? 96 : 80) * s;
+  const ratio = middle ? 1.24 : 1.28;
+  const fit = fitCoverTitle(ctx, fonts, title, middle
+    ? { maxWidth: W - m * 2, maxHeight: H * 0.6, maxLines: 4, size: 112 * s, minSize: 60 * s, lineHeight: ratio }
+    : { maxWidth: W - m * 2, maxLines: 3, size: 96 * s, minSize: 56 * s, lineHeight: ratio });
+  const lineH = fit.size * ratio;
   const sub = fitCoverSub(ctx, fonts, subtitle, W - m * 2, s);
-  const top = H - m - tallBottom(W, H, s) - fit.lines.length * lineH - (sub ? sub.h : 0);
+  const place = (h, lead, edge) => (look.pos === 'top' ? (tall ? 240 * s : edge) + lead
+    : middle ? (H - (h + lead)) / 2 + lead : H - 80 * s - tall - h);
 
-  textLayer(ctx);
-  ctx.fillStyle = C.accent;
-  ctx.fillRect(alignLeft(align.title, m, W - m * 2, 72 * s), top - 44 * s, 72 * s, 10 * s);
-
-  const showTitle = addTextBox({
-    field: 'title', x: m, y: top, w: W - m * 2, h: fit.lines.length * lineH,
-    size: fit.size, lineH, weight: font.weights.heavy, family: fontStack(font), color: C.coverText,
-    align: align.title, tracking: -0.03, anchor: 'bottom', placeholder: PLACEHOLDERS.title,
-  });
-  ctx.globalAlpha = empty ? 0.5 : 1;
-  ctx.fillStyle = C.coverText;
-  if (showTitle) drawLines(ctx, fit, alignX(align.title, m, W - m * 2), top, lineH, align.title);
-  ctx.globalAlpha = 1;
-  paintCoverSub(ctx, fonts, sub, { m, w: W - m * 2, top: top + fit.lines.length * lineH + SUB_GAP * s, color: C.coverText });
+  paintCoverImage(ctx, s, fonts, image, focus, 0, 0, W, H);
+  const art = showsLettering(slide);
+  if (art) {
+    const t = normalizeTypo(slide.typo);
+    const maxH = (H - (tall ? 240 : 60) * s - tall) * (H / W > 1.1 ? 0.42 : 0.46);
+    const { box, area } = letterPlace(lettering, t, { W, H, maxH, y: (h) => place(h + (sub ? sub.h : 0), 0, 60 * s) });
+    const subH = sub ? sub.lines.length * sub.lineH : 0;
+    const subTop = Math.min(H - tall - subH - 70 * s, area.y + area.h + SUB_GAP * s);
+    paintShade(ctx, W, H, s, look, Math.min(area.y, sub ? subTop : area.y), Math.max(area.y + area.h, sub ? subTop + subH : 0), tall);
+    paintLettering(ctx, fonts, lettering, t, box, { size: fit.size, lineH });
+    paintCoverSub(ctx, fonts, sub, { m, w: W - m * 2, top: subTop, color: C.coverText });
+    drawCredit(ctx, W, s, credit, { bottom: H - CREDIT_STYLE.aboveSlideBottom * s, m });
+    return { overflow: false, letterFrame: box, letterArea: area };
+  }
+  const blockH = fit.lines.length * lineH + (sub ? sub.h : 0);
+  const top = place(blockH, 44 * s, 80 * s);
+  paintShade(ctx, W, H, s, look, top, top + blockH, tall);
+  paintCoverTitle(ctx, fonts, fit, { title, m, w: W - m * 2, top, lineH, color: C.coverText, s, sub, anchor: look.pos === 'bottom' ? 'bottom' : 'top' });
   drawCredit(ctx, W, s, credit, { bottom: H - CREDIT_STYLE.aboveSlideBottom * s, m });
   return { overflow: fit.overflow };
+}
+
+/**
+ * 제목 뒤 어두운 배경. '텍스트 뒤만'은 글 덩어리(a~b)를 따라다니며 위아래로 옅어지고,
+ * 글이 카드 끝에 가까우면 그 끝까지 어둡게 이어짐. 끌어 옮겨도 갑자기 바뀌지 않게 모두 이어진 값으로 계산
+ */
+function paintShade(ctx, W, H, s, look, a, b, tall) {
+  if (look.shade === 'none' || !look.amount) return;
+  if (look.shade === 'full') {
+    ctx.fillStyle = `rgba(0,0,0,${look.amount})`;
+    ctx.fillRect(0, 0, W, H);
+    return;
+  }
+  const near = (d) => clamp01((H * 0.2 - d) / (H * 0.1)); // 카드 끝에 붙은 정도 0~1
+  const up = near(a - (tall ? 160 * s : 0));
+  const down = near(H - tall - b);
+  const edge = (self, other) => Math.max(0.62 + 0.38 * self, 0.85 * (1 - other));
+  const atTop = edge(up, down);
+  const atBottom = edge(down, up);
+  const reach = H * (0.24 + 0.17 * Math.max(up, down)); // 가운데 뜬 글은 글자 둘레만 좁게
+  const alpha = (y) => {
+    if (y < a) return atTop * Math.max(up, 1 - (a - y) / reach);
+    if (y > b) return atBottom * Math.max(down, 1 - (y - b) / reach);
+    return atTop + (atBottom - atTop) * ((y - a) / Math.max(1, b - a));
+  };
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  const n = 48;
+  for (let i = 0; i <= n; i++) g.addColorStop(i / n, `rgba(0,0,0,${(look.amount * clamp01(alpha((H * i) / n))).toFixed(4)})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/** 지금 AI 가 그린 글자를 보여줄 때인지 (제목을 고치는 동안은 글꼴 제목) */
+const showsLettering = (slide) => Boolean(slide.lettering) && hasTypo(slide) && hiddenField !== 'title';
+
+/** 그린 글자의 자리: 폭에 맞추되 너무 높으면 높이에 맞춤. 키우면 처음 자리의 가운데 기준. y(h) = 처음 위 끝 */
+function letterPlace(lettering, t, { W, H, maxH, y }) {
+  const maxW = W * 0.9;
+  const lw = lettering.naturalWidth || lettering.width;
+  const lh = lettering.naturalHeight || lettering.height;
+  const base = Math.min(maxW / lw, maxH / lh);
+  const [w0, h0] = [lw * base, lh * base];
+  const [w, h] = [w0 * t.size, h0 * t.size];
+  const box = { x: alignLeft(align.title, (W - maxW) / 2, maxW, w0) + (w0 - w) / 2 + t.dx * W, y: y(h0) + (h0 - h) / 2 + t.dy * H, w, h };
+  return { box, area: isMoved(t.split) ? frameOf(t.split, box) : box }; // 글자를 옮겼으면 옮긴 자리까지
+}
+
+/** 그린 글자 얹기 (칠·글자 배치 포함, 제목 누르기 영역 등록). 손글씨의 검은 획은 어두운 배경에서 희게 */
+function paintLettering(ctx, fonts, lettering, t, box, { size, lineH }) {
+  const font = fonts.title;
+  textLayer(ctx);
+  const flip = pickedStyle(t).id === 'pen' && inkOver(ctx, box.x, box.y, box.w, box.h) === '#FFFFFF';
+  ctx.save();
+  ctx.imageSmoothingQuality = 'high';
+  if (isMoved(t.split)) drawSplit(ctx, lettering, t.split, box, t.paint, flip);
+  else ctx.drawImage(paintedLettering(lettering, t.paint, flip), box.x, box.y, box.w, box.h);
+  ctx.restore();
+  textBoxes.push({
+    field: 'title', x: box.x, y: box.y, w: box.w, h: box.h, size, lineH, weight: font.weights.heavy, family: fontStack(font),
+    color: '#FFFFFF', align: align.title, tracking: -0.03, anchor: 'top', placeholder: PLACEHOLDERS.title,
+  });
 }
 
 /** 썸네일 형식에 맞는 그리기 함수로 보냄 */
@@ -254,7 +311,8 @@ function drawCoverLayout(ctx, W, H, s, fonts, slide) {
   if (slide.layout === 'band') return drawCoverBand(ctx, W, H, s, fonts, slide);
   if (slide.layout === 'box') return drawCoverBox(ctx, W, H, s, fonts, slide);
   if (slide.layout === 'split') return drawCoverSplit(ctx, W, H, s, fonts, slide);
-  if (slide.layout === 'typo') return drawCoverTypo(ctx, W, H, s, fonts, slide);
+  // 예전 타이포그래피 형식, 그리고 기본형의 '꽉 채움'(단색 면 + 글자 앞 주인공)
+  if (slide.layout === 'typo' || isFillCover(slide)) return drawCoverTypo(ctx, W, H, s, fonts, slide);
   if (slide.layout === 'collage') return drawCoverCollage(ctx, W, H, s, fonts, slide);
   return drawCover(ctx, W, H, s, fonts, slide);
 }
@@ -296,7 +354,7 @@ function paintCoverSub(ctx, fonts, sub, { m, w, top, color }) {
 }
 
 /** 강조 막대 + 제목 글자 (+ 보조 문구) (편집 영역 등록 포함). top = 첫 줄 위 끝 */
-function paintCoverTitle(ctx, fonts, fit, { title, m, w, top, lineH, color, s, bg = null, sub = null }) {
+function paintCoverTitle(ctx, fonts, fit, { title, m, w, top, lineH, color, s, bg = null, sub = null, anchor = 'top' }) {
   textLayer(ctx);
   const font = fonts.title;
   const empty = !title.trim();
@@ -306,7 +364,7 @@ function paintCoverTitle(ctx, fonts, fit, { title, m, w, top, lineH, color, s, b
   const show = addTextBox({
     field: 'title', x: m, y: top, w, h: fit.lines.length * lineH,
     size: fit.size, lineH, weight: font.weights.heavy, family: fontStack(font), color,
-    align: align.title, tracking: -0.03, anchor: 'top', placeholder: PLACEHOLDERS.title,
+    align: align.title, tracking: -0.03, anchor, placeholder: PLACEHOLDERS.title,
   });
   ctx.globalAlpha = empty ? 0.5 : 1;
   ctx.fillStyle = color;
@@ -336,14 +394,15 @@ function inkOver(ctx, x, y, w, h) {
  *  - 배경 어둡게: 배경 위·글자 아래에 검은 막 (손글씨는 흰 바탕 대신, 검은 획을 희게)
  * 글자 그림이 아직 없으면 제목 글꼴로 자리만 보여줌. letterFrame = 글자 그림 자리 (끌어서 옮기기용)
  */
-function drawCoverTypo(ctx, W, H, s, fonts, { title, subtitle, credit, image, focus, typo, lettering }) {
+function drawCoverTypo(ctx, W, H, s, fonts, { title, subtitle, credit, image, focus, typo, lettering, layout, look }) {
   const t = normalizeTypo(typo);
   const style = pickedStyle(t).id;
   const fill = style === 'fill';
   const tall = tallBottom(W, H, s);
   const cut = fill && image && !isPixel(image) ? cutoutOf(image) : null;
   const behind = fill && (cut || !image); // 글자 뒤는 단색 면
-  const shade = typoShade(t);
+  const old = layout === 'typo'; // 예전 형식의 '배경 어둡게'. 기본형은 look 을 따름
+  const shade = old ? typoShade(t) : 0;
   if (behind) {
     ctx.fillStyle = C.coverPanel;
     ctx.fillRect(0, 0, W, H);
@@ -355,7 +414,7 @@ function drawCoverTypo(ctx, W, H, s, fonts, { title, subtitle, credit, image, fo
   if (shade) {
     ctx.fillStyle = `rgba(0,0,0,${shade})`;
     ctx.fillRect(0, 0, W, H);
-  } else if (style === 'pen') {
+  } else if (old && style === 'pen') {
     const fade = ctx.createLinearGradient(0, 0, 0, margin + maxH * 1.35);
     fade.addColorStop(0, 'rgba(255,255,255,1)');
     fade.addColorStop(0.6, 'rgba(255,255,255,0.94)');
@@ -377,6 +436,8 @@ function drawCoverTypo(ctx, W, H, s, fonts, { title, subtitle, credit, image, fo
     box = { x: (W - w) / 2 + t.dx * W, y: margin + (lh * base - h) / 2 + t.dy * H, w, h };
   }
   const area = lettering && isMoved(t.split) ? frameOf(t.split, box) : box; // 글자를 옮겼으면 옮긴 자리까지
+  // 주인공을 오리지 못해 사진이 그대로 깔리면 기본형처럼 글자 뒤를 어둡게
+  if (!old && !behind) paintShade(ctx, W, H, s, normalizeLook(look), area.y, area.y + area.h, tall);
   const editing = hiddenField === 'title';
   const m = 80 * s;
   const font = fonts.title;
@@ -484,7 +545,9 @@ function drawCoverCenter(ctx, W, H, s, fonts, { title, subtitle, credit, image, 
 }
 
 /** 상단 띠: 위쪽 색 띠 안에 제목 + 아래 사진 */
-function drawCoverBand(ctx, W, H, s, fonts, { title, subtitle, credit, image, focus, bandStyle = 'plain', seed = 0 }) {
+function drawCoverBand(ctx, W, H, s, fonts, slide) {
+  if (showsLettering(slide)) return drawBandLettering(ctx, W, H, s, fonts, slide);
+  const { title, subtitle, credit, image, focus, bandStyle = 'plain', seed = 0 } = slide;
   const m = 80 * s;
   const ribbonW = 84 * s;
   const ribbon = bandStyle === 'ribbon';
@@ -505,6 +568,26 @@ function drawCoverBand(ctx, W, H, s, fonts, { title, subtitle, credit, image, fo
   });
   drawCredit(ctx, W, s, credit, { bottom: H - CREDIT_STYLE.aboveSlideBottom * s, m });
   return { overflow: fit.overflow };
+}
+
+/** 상단 띠 + 타이포그래피: 띠 높이를 그린 글자에 맞춤 */
+function drawBandLettering(ctx, W, H, s, fonts, { subtitle, credit, image, focus, typo, lettering }) {
+  const m = 80 * s;
+  const t = normalizeTypo(typo);
+  const sub = fitCoverSub(ctx, fonts, subtitle, W - m * 2, s);
+  const subH = sub ? sub.h : 0;
+  const pad = 60 * s;
+  const still = letterPlace(lettering, { ...t, dx: 0, dy: 0, split: null }, { W, H, maxH: H * 0.38, y: () => 0 }).box;
+  const bandH = Math.round(Math.min(H * 0.64, Math.max(H * 0.32, still.h + subH + pad * 2)));
+  paintCoverImage(ctx, s, fonts, image, focus, 0, bandH, W, H - bandH);
+  ctx.fillStyle = C.coverPanel;
+  ctx.fillRect(0, 0, W, bandH);
+  const top = (bandH - still.h - subH) / 2;
+  const { box, area } = letterPlace(lettering, t, { W, H, maxH: H * 0.38, y: () => top - still.y });
+  paintLettering(ctx, fonts, lettering, t, box, { size: 88 * s, lineH: 88 * 1.26 * s });
+  paintCoverSub(ctx, fonts, sub, { m, w: W - m * 2, top: top + still.h + SUB_GAP * s, color: contrastText(C.coverPanel) });
+  drawCredit(ctx, W, s, credit, { bottom: H - CREDIT_STYLE.aboveSlideBottom * s, m });
+  return { overflow: false, letterFrame: box, letterArea: area };
 }
 
 /** 색을 검정(amt<0) 또는 흰색(amt>0) 쪽으로 섞음 */

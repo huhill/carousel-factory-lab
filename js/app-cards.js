@@ -1,13 +1,13 @@
 // 카드: 그리기 · 상태 표시 · 카드 위 글자 편집 · 사진 위치/크기 조정
 
-import { issueText, liveIssues } from './fact-check.js?v=20261228093511';
-import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261228093511';
-import { formatKrw, formatUsd } from './pricing.js?v=20261228093511';
-import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261228093511';
-import { CUR_PLACEHOLDERS } from './curation.js?v=20261228093511';
-import { loadGlyphs } from './fonts.js?v=20261228093511';
-import { COLLAGE_FONTS } from './collage.js?v=20261228093511';
-import { isPixel } from './pixel.js?v=20261228093511';
+import { issueText, liveIssues } from './fact-check.js?v=20261228101838';
+import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261228101838';
+import { formatKrw, formatUsd } from './pricing.js?v=20261228101838';
+import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261228101838';
+import { CUR_PLACEHOLDERS } from './curation.js?v=20261228101838';
+import { loadGlyphs } from './fonts.js?v=20261228101838';
+import { COLLAGE_FONTS } from './collage.js?v=20261228101838';
+import { isPixel } from './pixel.js?v=20261228101838';
 import {
   touched,
   $,
@@ -32,20 +32,22 @@ import {
   UPSCALE_WARN,
   drawsImage,
   usesImage,
-} from './app-state.js?v=20261228093511';
-import { changed, notify } from './app-ui.js?v=20261228093511';
-import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261228093511';
-import { openPhotos } from './app-photos.js?v=20261228093511';
-import { dropAutoCredit, hasFiles, setUploadedImage } from './app-media.js?v=20261228093511';
-import { clearLogo, setLogo } from './app-logo.js?v=20261228093511';
-import { drawStickers } from './stickers.js?v=20261228093511';
-import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261228093511';
-import { initLetters, placeLetterBox } from './app-letters.js?v=20261228093511';
-import { drawGroups, hitLetter } from './letter-split.js?v=20261228093511';
-import { pickPiece } from './letter-paint.js?v=20261228093511';
-import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261228093511';
-import { generate, updateActions } from './app-generate.js?v=20261228093511';
-import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261228093511';
+} from './app-state.js?v=20261228101838';
+import { changed, notify } from './app-ui.js?v=20261228101838';
+import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261228101838';
+import { openPhotos } from './app-photos.js?v=20261228101838';
+import { dropAutoCredit, hasFiles, setUploadedImage } from './app-media.js?v=20261228101838';
+import { clearLogo, setLogo } from './app-logo.js?v=20261228101838';
+import { drawStickers } from './stickers.js?v=20261228101838';
+import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261228101838';
+import { initLetters, placeLetterBox } from './app-letters.js?v=20261228101838';
+import { drawGroups, hitLetter } from './letter-split.js?v=20261228101838';
+import { pickPiece } from './letter-paint.js?v=20261228101838';
+import { hasTypo, lookFrom } from './cover-look.js?v=20261228101838';
+import { initCoverRow, updateCoverRow } from './app-cover.js?v=20261228101838';
+import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261228101838';
+import { generate, updateActions } from './app-generate.js?v=20261228101838';
+import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261228101838';
 
 // ── 미리보기 ───────────────────────────────────
 
@@ -120,6 +122,7 @@ export function createCard(slot) {
       <span class="msg" hidden></span>
       <div class="fact-row" hidden><span></span><button type="button" class="ghost icon" title="원문과 비교해 문제가 없으면 표시를 지웁니다">확인함</button></div>
       <span class="usage" hidden></span>
+      <div class="cover-row" hidden></div>
       <div class="typo-row" hidden></div>
       <label class="subtitle-row" hidden>
         <span>보조 문구</span>
@@ -224,7 +227,7 @@ export function createCard(slot) {
     save: root.querySelector('[data-act="save"]'),
   };
   const slideOf = () => slides().find((s) => s.slot.id === slot.id);
-  if (slot.id === 'cover') initTypoRow(card);
+  if (slot.id === 'cover') { initCoverRow(card); initTypoRow(card); }
   initCardStickers(card, slot, () => renderCardSoon(slot.id));
   if (slot.id === 'cover') initLetters(card, slot, () => renderCardSoon(slot.id));
   // 이미지 강조형: 글자 위치(상단·중단·하단)와 처리(그림자·띠)
@@ -246,6 +249,7 @@ export function createCard(slot) {
   // 도구 막대 (본문 장만)
   card.layoutSel.addEventListener('change', () => {
     if (slot.id === 'cover') {
+      if (card.layoutSel.value === 'classic') slot.look = lookFrom(slot.layout, slot.look, Boolean(slot.lettering));
       slot.layout = card.layoutSel.value;
       changed();
     } else if (slot.id === 'cta') {
@@ -795,7 +799,7 @@ export function updateCard(card, slide) {
   }
   card.itemFit.hidden = !(isBody && isItemLayout(slide.layout) && slot.image);
   if (!card.itemFit.hidden && document.activeElement !== card.itemFit) card.itemFit.value = slot.item.fit;
-  const lettering = isCover && slide.layout === 'typo' && slot.letterStatus === 'loading';
+  const lettering = hasTypo(slide) && slot.letterStatus === 'loading';
   card.overlay.hidden = slot.status !== 'loading' && !lettering;
   card.overlay.textContent = lettering ? '글자 그리는 중…' : '생성 중…';
   const holdable = canHoldImage(slide);
@@ -852,6 +856,7 @@ export function updateCard(card, slide) {
     else msg = '글이 길어 잘릴 수 있습니다.';
     cls = 'warn';
   }
+  updateCoverRow(card, slide);
   const typoMsg = updateTypoRow(card, slide);
   if (!msg && typoMsg) { msg = typoMsg; cls = slot.letterStatus === 'error' ? 'error' : 'warn'; }
   if (!msg && isBody && isItemLayout(slide.layout) && slide.item?.name?.trim() && !slide.text.trim()) { msg = '추천 이유가 비어 있어요. 원문에 설명이 없었다면 직접 적어주세요.'; cls = 'warn'; }

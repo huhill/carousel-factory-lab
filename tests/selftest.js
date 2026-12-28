@@ -59,6 +59,10 @@ const SCENARIOS = {
   cover_band: draft({ coverLayout: 'band', coverCredit: '김영사' }),
   cover_box: draft({ coverLayout: 'box', coverCredit: '김영사', sizePreset: 'ig-square', settings: { colors: { coverPanel: '#1D1D1F' } } }),
   cover_split: draft({ coverLayout: 'split', coverCredit: '김영사', settings: { colors: { coverPanel: '#E83000' } } }),
+  // 기본형의 제목 위치·어두운 배경
+  cover_look_top: draft({ coverLayout: 'classic', coverLook: { pos: 'top' } }),
+  cover_look_middle: draft({ coverLayout: 'classic', coverLook: { pos: 'middle' } }),
+  cover_look_full: draft({ coverLayout: 'classic', coverLook: { pos: 'middle', shade: 'full' } }),
   // 보조 문구 (제목 밑 작은 글씨)
   cover_classic_sub: draft({ coverLayout: 'classic', coverSubtitle: '단톡방 침묵의 심리학, 방관자 효과' }),
   cover_band_sub: draft({ coverLayout: 'band', coverSubtitle: '단톡방 침묵의 심리학, 방관자 효과' }),
@@ -906,6 +910,75 @@ const CHECKS = [
     S.state.cover.typo = L.normalizeTypo(null);
     await pick(before);
     return `메뉴=${hidden && shown && row.hidden} 버튼=${label} 오림=${img.naturalWidth}x${img.naturalHeight} 이동=${dy} 칠=${inks.join('/')} 어둡게=${corner}`;
+  }],
+  ['썸네일 옵션 (위치·어두운 배경·타이포 켜기·예전 형식 잇기)', async (win, doc) => {
+    const card = doc.querySelector('[data-id="cover"]');
+    const canvas = card.querySelector('canvas');
+    const row = card.querySelector('.cover-row');
+    const typoRow = card.querySelector('.typo-row');
+    const q = (s) => row.querySelector(s);
+    const sel = card.querySelector('.layout-select');
+    const before = sel.value;
+    const { lettering: L, appState: S } = await loadHook(win);
+    const cover = S.state.cover;
+    const keep = { image: cover.image, look: cover.look };
+    const set = async (el, v, type = 'change') => { el.value = v; el.dispatchEvent(new win.Event(type)); await settle(win, 400); };
+    const box = (w, h, color) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, w, h); return c; };
+    const load = async (c) => { const i = new win.Image(); i.src = c.toDataURL(); await i.decode(); return i; };
+    cover.image = await load(box(400, 500, '#ffffff'));
+    await set(sel, 'classic');
+    // 카드 오른쪽 끝(글자 없는 줄)의 밝기를 위·가운데·아래에서
+    const tone = () => [0.04, 0.5, 0.96].map((k) => canvas.getContext('2d').getImageData(canvas.width - 6, Math.round(canvas.height * k), 1, 1).data[0]);
+    const darkest = () => { const t = tone(); return ['위', '중간', '아래'][t.indexOf(Math.min(...t))]; };
+    const follow = [];
+    for (const p of ['top', 'middle', 'bottom']) { await set(q('.cover-pos'), p); follow.push(darkest()); }
+    await set(q('.cover-shade select'), 'full');
+    const even = new Set(tone()).size === 1;
+    await set(q('.cover-shade select'), 'none');
+    const none = tone().every((v) => v === 255);
+    // 타이포그래피: 켜면 글자 설정이 나오고, 글자 자리를 따라 어두워짐
+    await set(q('.cover-shade select'), 'text');
+    const off = typoRow.hidden;
+    q('[data-act="typo"]').click();
+    cover.lettering = await load(box(600, 300, '#ff0000'));
+    cover.typo = L.normalizeTypo({ style: 'puffy', title: S.state.title, made: 'puffy|#FFFFFF' });
+    await set(q('.cover-pos'), 'top');
+    const red = () => { const d = canvas.getContext('2d').getImageData(Math.round(canvas.width / 2), 0, 1, canvas.height).data; let a = -1; let b = -1; for (let y = 0; y < canvas.height; y++) if (d[y * 4] > 200 && d[y * 4 + 1] < 60) { if (a < 0) a = y; b = y; } return [a, b].map((v) => Math.round((v / canvas.height) * 100)); };
+    const typoTop = red();
+    const typoDark = darkest();
+    await set(q('.cover-pos'), 'bottom');
+    const typoLow = red();
+    // 띠: 띠 안에 글자, 위치·배경 옵션 숨김, 꽉 채움 못 고름
+    await set(sel, 'band');
+    const band = red();
+    const bandUi = q('.cover-pos').hidden && q('.cover-shade').hidden && !typoRow.hidden && typoRow.querySelector('[value="fill"]').disabled;
+    const ground = L.typoColor(cover.typo, '#F6F2EB') + L.typoColor(cover.typo, '#1D1D1F');
+    const swap = L.typoFor(L.normalizeTypo({ style: 'fill' }), 'band').style;
+    // 되돌리기
+    await set(sel, 'classic');
+    await settle(win, 1300); // 1초 안의 변경은 한 단계로 묶이므로
+    q('[data-act="typo"]').click();
+    await settle(win, 1300);
+    const offNow = cover.look.typo;
+    doc.getElementById('undoBtn').click();
+    await settle(win, 400);
+    const undo = `${offNow}>${cover.look.typo}`;
+    // 예전 형식 → 기본형
+    cover.look = { typo: false, pos: 'bottom', shade: 'text', amount: 0.78 };
+    await set(sel, 'center');
+    const oldRow = row.hidden;
+    await set(sel, 'classic');
+    const fromCenter = `${cover.look.pos}/${cover.look.shade}`;
+    await set(sel, 'typo');
+    await set(sel, 'classic');
+    const fromTypo = `${cover.look.pos}/${cover.look.typo}`;
+    const menu = [...sel.options].filter((o) => !o.hidden).map((o) => o.text).join(',');
+    cover.lettering = null;
+    cover.typo = L.normalizeTypo(null);
+    cover.look = keep.look;
+    cover.image = keep.image;
+    await set(sel, before);
+    return `따라감=${follow.join('·')} 전체=${even} 없음=${none} 타이포=${off} 위${typoTop}${typoDark} 아래${typoLow} 띠${band} ${bandUi} 글자색=${ground} 꽉채움→${swap} 되돌리기=${undo} 예전=${oldRow} ${fromCenter} ${fromTypo} 메뉴=${menu}`;
   }],
   ['타이포 글자 배치 (나누기·옮기기·칠하기·되돌리기)', async (win, doc) => {
     const card = doc.querySelector('[data-id="cover"]');
