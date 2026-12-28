@@ -1,8 +1,8 @@
 // 사진 찾기: 인터넷 전체(OpenAI 이미지 웹 검색) · 무료 공개 사진(Openverse · 위키미디어 공용)
 // 결과 = { thumb, url, w, h, title, page, credit, badge, note }
 
-import { TEXT_MODEL } from './config.js?v=20261228104439';
-import { requestStructured } from './providers/openai-text.js?v=20261228104439';
+import { TEXT_MODEL } from './config.js?v=20261228105619';
+import { requestStructured } from './providers/openai-text.js?v=20261228105619';
 
 const ENDPOINT = 'https://api.openai.com/v1/responses';
 const OPENVERSE = 'https://api.openverse.org/v1/images/';
@@ -162,7 +162,7 @@ export async function searchFree({ apiKey, query, context }) {
   }
   if (!items.length && got.some((g) => g.status === 'rejected')) {
     // 검색어 만드는 데 든 비용은 이미 나감
-    const message = got[0].reason?.limit ? "무료 사진 검색은 하루 10번쯤까지만 돼요. 내일 다시 찾거나 '인터넷 전체'로 찾아 주세요." : '무료 사진 사이트에 연결하지 못했어요. 잠시 뒤에 다시 찾아 주세요.';
+    const message = got[0].reason?.limit ? "무료 사진 검색은 하루 10번쯤까지만 돼요. 내일 다시 찾거나 가진 사진을 넣어 주세요." : '무료 사진 사이트에 연결하지 못했어요. 잠시 뒤에 다시 찾아 주세요.';
     throw Object.assign(new Error(message), { usd });
   }
   return { items, query: used, usd };

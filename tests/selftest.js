@@ -177,6 +177,7 @@ function mockOpenAI(win) {
         caption: '테스트 캡션', hashtags: ['#테스트', '해시'],
       };
       if (String(opts.body ?? '').includes('"name":"motion_reel"')) Object.assign(data, MOTION_SCRIPT);
+      if (String(opts.body ?? '').includes('"name":"photo_words"')) Object.assign(data, { query: 'cat', backup: '' });
       if (String(opts.body ?? '').includes('"name":"curation"')) Object.assign(data, CURATION_REPLY);
       return new win.Response(JSON.stringify({
         status: 'completed',
@@ -947,7 +948,26 @@ const CHECKS = [
     const refused = $('keyDialog').open && !$('keyError').hidden;
     $('keyLater').click();
     await settle(win, 200);
-    return `뜸=${asked} 잘못된키=${refused} 나중에=${!$('keyDialog').open} 저장안됨=${!win.localStorage.getItem(storeKey('cardnews.apiKey'))}`;
+    const none = !win.localStorage.getItem(storeKey('cardnews.apiKey'));
+    const later = !$('keyDialog').open;
+    // 기억하기를 끄면 이 탭에만, 다시 켜면 브라우저에
+    const where = () => `${Boolean(win.localStorage.getItem(storeKey('cardnews.apiKey')))}/${Boolean(win.sessionStorage.getItem(storeKey('cardnews.apiKey')))}`;
+    win.confirm = () => false; // 키만 넣고 그림 요청은 하지 않음
+    $('redrawAll').click();
+    await settle(win, 200);
+    $('keyKeep').checked = false;
+    $('keyInput').value = `sk-${'x'.repeat(24)}`;
+    $('keySave').click();
+    await settle(win, 200);
+    const once = where();
+    $('keyKeepSetting').click();
+    const kept = where();
+    $('clearKey').click();
+    win.confirm = () => true;
+    doc.querySelector('.site-footer [data-about]').click();
+    const about = $('aboutDialog').open;
+    $('aboutClose').click();
+    return `뜸=${asked} 잘못된키=${refused} 나중에=${later} 저장안됨=${none} 끄면=${once} 켜면=${kept} 지우면=${where()} 이용안내=${about}`;
   }],
   ['첫 화면과 예시', async (win, doc) => {
     const $ = (id) => doc.getElementById(id);
@@ -1251,13 +1271,35 @@ const CHECKS = [
       return e.defaultPrevented;
     };
     const got = () => `${slot.image?.naturalWidth ?? '없음'}/${slot.credit || '출처없음'}/${slot.creditMark !== false}`;
+    // 무료 사진 사이트의 가짜 응답: 위험한 주소 · 바로 받아지는 사진 · 막힌 사진
+    const photo = doc.createElement('canvas');
+    photo.width = 640; photo.height = 400;
+    photo.getContext('2d').fillRect(0, 0, 640, 400);
+    const good = photo.toDataURL('image/jpeg');
+    const src = Object.getOwnPropertyDescriptor(win.HTMLImageElement.prototype, 'src');
+    const RealImage = win.Image;
+    win.Image = function FakeImage() {
+      const i = new RealImage();
+      Object.defineProperty(i, 'src', { get: () => src.get.call(i), set: (v) => src.set.call(i, String(v).includes('ok.test') ? good : v) });
+      return i;
+    };
+    const asked = [];
+    const back = win.fetch;
+    win.fetch = async (u, o) => {
+      const at = new URL(String(u), win.location.href);
+      if (!/openverse|wikimedia/.test(at.host)) return back(u, o);
+      asked.push(at.host);
+      if (at.host.includes('wikimedia')) return new win.Response('{}', { status: 200 });
+      const one = (url) => ({ url, thumbnail: 'https://localhost:1/t.jpg', width: 640, height: 400, title: '<b>굵게</b>', creator: '홍길동', license: 'by', license_version: '4.0', source: 'flickr', foreign_landing_url: 'https://www.flickr.com/p' });
+      return new win.Response(JSON.stringify({ results: [one('javascript:alert(1)'), one('https://ok.test/a.jpg'), one('https://localhost:1/none.jpg')] }), { status: 200 });
+    };
     card.querySelector('[data-act="find"]').click();
-    $('photoWeb').click();
+    const freeOnly = !$('photoWeb') && $('photoTitle').textContent.startsWith('무료');
     $('photoRun').click();
     await until(() => !$('photoRun').disabled);
     const sent = win.__bodies.at(-1);
     const items = [...doc.querySelectorAll('.photo-item')];
-    const list = `${items.length}장 ${items[0]?.textContent} 태그그대로=${items[0]?.title === '<b>굵게</b>'} 검색어=${$('photoQuery').value} 내용전달=${sent.includes('검사용 본문')} 저장안함=${sent.includes('"store":false')}`;
+    const list = `${items.length}장 ${items[0]?.textContent} 태그그대로=${items[0]?.title === '<b>굵게</b>'} 검색어=${$('photoQuery').value} 내용전달=${sent.includes('검사용 본문')} 저장안함=${sent.includes('"store":false')} 무료만=${freeOnly && !sent.includes('web_search')} ${asked}`;
     items[0].click();
     await until(() => !$('photoDialog').open);
     const direct = got();
@@ -1280,6 +1322,8 @@ const CHECKS = [
     const own = got();
     card.querySelector('[data-act="clear"]').click();
     await settle(win, 200);
+    win.Image = RealImage;
+    win.fetch = back;
     return `${list} || 바로=${direct} || 재사용=${again} 붙여넣기=${pasted} || 빼기=${cleared} || 카드에=${onCard} ${own} 글칸은그대로=${!typed} 빼도남음=${slot.credit}`;
   }],
 ];

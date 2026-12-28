@@ -687,6 +687,13 @@ button.sample:hover canvas, button.sample:focus-visible canvas { box-shadow: 0 0
 dialog.sheet#keyDialog { max-width: min(460px, 100vw); }
 .key-body { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.6; }
 .key-body p { margin: 0; }
+.key-body .check { margin: 0; }
+.key-body .check + .hint { margin-top: -6px; }
+.about-body { font-size: 14px; line-height: 1.6; }
+.about-body h3 { margin: 16px 0 2px; font-size: 14px; }
+.about-body h3:first-child { margin-top: 0; }
+.about-body p { margin: 0; }
+button.link[data-about] { color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .key-body ol { margin: 8px 0 0; padding-left: 20px; font-size: 13px; }
 
 @media (max-width: 860px) {
@@ -702,7 +709,6 @@ dialog.sheet#keyDialog { max-width: min(460px, 100vw); }
 dialog.sheet.photo-sheet { width: min(760px, calc(100vw - 32px)); }
 .photo-body { display: flex; flex-direction: column; gap: 10px; }
 .photo-body .hint { margin: 0; }
-.photo-modes { display: flex; gap: 18px; }
 .photo-form { display: flex; gap: 8px; }
 .photo-form input { flex: 1; min-width: 0; }
 .photo-form button { flex: none; }

@@ -1,21 +1,21 @@
-// '사진 찾기' 창 · Ctrl+V 로 사진 붙여넣기
+// '무료 사진 찾기' 창 · Ctrl+V 로 사진 붙여넣기
+// 실험실(공개용)은 무료 공개 사진만 찾음. 인터넷 전체 검색(searchWeb)은 메인·미리보기에서만 씀
 
-import { $, canHoldImage, CREDIT_LAYOUTS, saveDraft, slides, state } from './app-state.js?v=20261228104439';
-import { plainText } from './render.js?v=20261228104439';
-import { changed, notify } from './app-ui.js?v=20261228104439';
-import { setUploadedImage } from './app-media.js?v=20261228104439';
-import { updateActions } from './app-generate.js?v=20261228104439';
-import { requireKey } from './app-key.js?v=20261228104439';
-import { addSpend, formatKrw } from './pricing.js?v=20261228104439';
-import { fetchPhoto, SEARCH_ESTIMATE, searchFree, searchWeb } from './photo-search.js?v=20261228104439';
+import { $, canHoldImage, CREDIT_LAYOUTS, slides, state } from './app-state.js?v=20261228105619';
+import { plainText } from './render.js?v=20261228105619';
+import { changed, notify } from './app-ui.js?v=20261228105619';
+import { setUploadedImage } from './app-media.js?v=20261228105619';
+import { updateActions } from './app-generate.js?v=20261228105619';
+import { requireKey } from './app-key.js?v=20261228105619';
+import { addSpend, formatKrw } from './pricing.js?v=20261228105619';
+import { fetchPhoto, SEARCH_ESTIMATE, searchFree } from './photo-search.js?v=20261228105619';
 
 let slotId = null;      // 창이 열려 있는 장
 let picked = null;      // 막혀서 복사해 넣어야 하는 사진
 let turn = 0;           // 늦게 온 응답이 다른 장에 들어가지 않게
-const memory = new Map(); // `${장}|${방식}` → 마지막 결과 (다시 열 때 비용 없이)
+const memory = new Map(); // 장 → 마지막 결과 (다시 열 때 비용 없이)
 
 const slideOf = (id) => slides().find((s) => s.slot.id === id);
-const mode = () => ($('photoFree').checked ? 'free' : 'web');
 const error = (text) => { $('photoError').textContent = text; $('photoError').hidden = !text; };
 
 /** 검색에 쓰는 그 장의 내용. 어떤 세트인지 알게 제목도 같이 */
@@ -31,7 +31,7 @@ export function openPhotos(slot) {
   if (!slide) return;
   slotId = slot.id;
   turn += 1;
-  $('photoTitle').textContent = slide.kind === 'cover' ? '사진 찾기 · 썸네일' : `사진 찾기 · #${slide.index}`;
+  $('photoTitle').textContent = slide.kind === 'cover' ? '무료 사진 찾기 · 썸네일' : `무료 사진 찾기 · #${slide.index}`;
   $('photoQuery').value = '';
   showLast();
   $('photoDialog').showModal();
@@ -42,16 +42,14 @@ function showLast() {
   error('');
   setBusy(false);
   $('photoCopy').hidden = true;
-  $('photoNote').textContent = mode() === 'free'
-    ? '상업적 이용과 수정이 허용된 사진만 찾아요. 광고로 돌릴 카드에 알맞아요. 영화 장면이나 책 표지는 거의 없고, 하루 10번쯤까지만 찾을 수 있어요.'
-    : '영화 장면, 책 표지, 인물까지 찾아요. 출처를 적어도 사용 허락을 받은 것은 아니에요. 광고로 돌릴 카드는 무료 사진을 권해요.';
-  const last = memory.get(`${slotId}|${mode()}`);
+  $('photoNote').textContent = '상업적 이용과 수정이 허용된 사진만 찾아요. 영화 장면이나 책 표지는 거의 없고, 하루 10번쯤까지만 찾을 수 있어요.';
+  const last = memory.get(slotId);
   if (last) { $('photoQuery').value = last.query; drawResults(last.items); } else { $('photoGrid').replaceChildren(); $('photoGrid').hidden = true; }
 }
 
 function setBusy(on) {
   $('photoRun').disabled = on;
-  $('photoRun').textContent = on ? '찾는 중…' : `찾기 (${SEARCH_ESTIMATE[mode()]})`;
+  $('photoRun').textContent = on ? '찾는 중…' : `찾기 (${SEARCH_ESTIMATE.free})`;
 }
 
 async function run() {
@@ -60,8 +58,7 @@ async function run() {
   const query = $('photoQuery').value.trim();
   const context = contextOf(slide);
   if (!query && !context) return error('카드 글을 먼저 쓰거나 검색어를 적어 주세요.');
-  const how = mode();
-  if (!state.apiKey && (how === 'web' || !query || /[^\x20-\x7e]/.test(query))) {
+  if (!state.apiKey && (!query || /[^\x20-\x7e]/.test(query))) {
     if (!(await requireKey())) return;
   }
   const mine = ++turn;
@@ -71,9 +68,9 @@ async function run() {
   $('photoCopy').hidden = true;
   picked = null;
   try {
-    const found = await (how === 'free' ? searchFree : searchWeb)({ apiKey: state.apiKey, query, context });
+    const found = await searchFree({ apiKey: state.apiKey, query, context });
     if (found.usd) { addSpend(found.usd); updateActions(); }
-    if (found.items.length) memory.set(`${id}|${how}`, found);
+    if (found.items.length) memory.set(id, found);
     if (mine !== turn) return;
     $('photoQuery').value = found.query ?? query;
     drawResults(found.items);
@@ -174,9 +171,5 @@ export function initPhotos() {
     turn += 1; slotId = null; picked = null; $('photoBig').removeAttribute('src');
   });
   $('photoForm').addEventListener('submit', (e) => { e.preventDefault(); if (!$('photoRun').disabled) run(); });
-  $('photoFree').checked = state.settings.photoFree === true;
-  for (const id of ['photoWeb', 'photoFree']) {
-    $(id).addEventListener('change', () => { state.settings.photoFree = $('photoFree').checked; saveDraft(); turn += 1; $('photoQuery').value = ''; showLast(); });
-  }
   document.addEventListener('paste', onPaste);
 }

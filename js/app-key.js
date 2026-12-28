@@ -1,6 +1,6 @@
 // API 키 입력 창: 처음부터 묻지 않고, AI 를 실제로 쓰려는 순간에만 물음. 넣으면 하던 일이 그대로 이어짐
 
-import { $, state } from './app-state.js?v=20261228104439';
+import { $, keepsKey, saveKey, state } from './app-state.js?v=20261228105619';
 
 let settle = null;
 
@@ -9,6 +9,7 @@ export function requireKey() {
   if (state.apiKey) return Promise.resolve(true);
   settle?.(false);
   $('keyInput').value = '';
+  $('keyKeep').checked = keepsKey();
   $('keyError').hidden = true;
   $('keyDialog').showModal();
   $('keyInput').focus();
@@ -19,6 +20,12 @@ function finish(ok) {
   $('keyInput').value = '';
   settle?.(ok);
   settle = null;
+}
+
+/** 이용 안내 창 (하단 · 키 입력 창 · 설정에서 엶) */
+export function initAbout() {
+  document.querySelectorAll('[data-about]').forEach((b) => b.addEventListener('click', () => $('aboutDialog').showModal()));
+  $('aboutClose').addEventListener('click', () => $('aboutDialog').close());
 }
 
 export function initKeyDialog() {
@@ -32,6 +39,8 @@ export function initKeyDialog() {
       return;
     }
     // 저장과 표시 갱신은 설정의 키 칸이 맡음
+    saveKey('', $('keyKeep').checked);
+    $('keyKeepSetting').checked = $('keyKeep').checked;
     $('apiKey').value = key;
     $('apiKey').dispatchEvent(new Event('input'));
     finish(true);

@@ -1,6 +1,6 @@
 // 상태 · 저장 · 장 목록 · 색/톤 계산 (다른 모듈이 공통으로 쓰는 값)
 
-import { isPixel } from './pixel.js?v=20261228104439';
+import { isPixel } from './pixel.js?v=20261228105619';
 import {
   BRAND,
   DEFAULT_BODY_COUNT,
@@ -10,14 +10,14 @@ import {
   RETIRED_SIZES,
   SIZE_PRESETS,
   SLIDE_LAYOUTS, COVER_LAYOUTS,
-} from './config.js?v=20261228104439';
-import { contrastText } from './render.js?v=20261228104439';
-import { isFillCover, normalizeTypo } from './lettering.js?v=20261228104439';
-import { lookPicture, normalizeLook } from './cover-look.js?v=20261228104439';
-import { readOrigin } from './compose.js?v=20261228104439';
-import { storeKey } from './space.js?v=20261228104439';
-import { readIssues } from './fact-check.js?v=20261228104439';
-import { fontById } from './fonts.js?v=20261228104439';
+} from './config.js?v=20261228105619';
+import { contrastText } from './render.js?v=20261228105619';
+import { isFillCover, normalizeTypo } from './lettering.js?v=20261228105619';
+import { lookPicture, normalizeLook } from './cover-look.js?v=20261228105619';
+import { readOrigin } from './compose.js?v=20261228105619';
+import { storeKey } from './space.js?v=20261228105619';
+import { readIssues } from './fact-check.js?v=20261228105619';
+import { fontById } from './fonts.js?v=20261228105619';
 
 export const $ = (id) => document.getElementById(id);
 export const DRAFT_KEY = 'cardnews.draft.v1';
@@ -29,6 +29,23 @@ export const store = {
   set(k, v) { try { localStorage.setItem(storeKey(k), v); } catch { /* 무시 */ } },
   del(k) { try { localStorage.removeItem(storeKey(k)); } catch { /* 무시 */ } },
 };
+
+// 키 보관: 기억하기를 끄면 이 탭이 열려 있는 동안만 (sessionStorage)
+const KEY_ONCE = 'cardnews.keyOnce';
+export const keepsKey = () => !store.get(KEY_ONCE);
+export const readKey = () => {
+  let once = null;
+  try { once = sessionStorage.getItem(storeKey(API_KEY_KEY)); } catch { /* 무시 */ }
+  return once ?? store.get(API_KEY_KEY) ?? '';
+};
+export function saveKey(key, keep = keepsKey()) {
+  if (keep) store.del(KEY_ONCE); else store.set(KEY_ONCE, '1');
+  if (key && keep) store.set(API_KEY_KEY, key); else store.del(API_KEY_KEY);
+  try {
+    if (key && !keep) sessionStorage.setItem(storeKey(API_KEY_KEY), key);
+    else sessionStorage.removeItem(storeKey(API_KEY_KEY));
+  } catch { /* 무시 */ }
+}
 
 export let uid = 0;
 export const DEFAULT_ALIGN = { title: 'left', body: 'left', cta: 'center', credit: 'left' };
@@ -143,7 +160,7 @@ export function loadDraft() {
   if (!state.bodies.length) {
     state.bodies = Array.from({ length: DEFAULT_BODY_COUNT }, () => makeBody());
   }
-  state.apiKey = store.get(API_KEY_KEY) ?? '';
+  state.apiKey = readKey();
 }
 
 export let saveTimer;

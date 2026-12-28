@@ -1,8 +1,8 @@
 // 썸네일 카드 아래 옵션 줄: 타이포그래피 켜기 · 제목 위치 · 어두운 배경
 
-import { canTypo, COVER_POS, COVER_SHADES } from './cover-look.js?v=20261228104439';
-import { isFillCover, state } from './app-state.js?v=20261228104439';
-import { changed } from './app-ui.js?v=20261228104439';
+import { canTypo, COVER_POS, COVER_SHADES } from './cover-look.js?v=20261228105619';
+import { isFillCover, state } from './app-state.js?v=20261228105619';
+import { changed } from './app-ui.js?v=20261228105619';
 
 export function initCoverRow(card) {
   const row = card.root.querySelector('.cover-row');
