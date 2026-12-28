@@ -1,22 +1,28 @@
 // 첫 화면: 작업도 키도 없는 사람에게만. 소개 한 줄 · 원문 칸 · 템플릿
 // 로고를 누르면 언제든 다시 볼 수 있음
 
-import { $, hasContent, slides, state } from './app-state.js?v=20261228142040';
-import { loadImage } from './render.js?v=20261228142040';
-import { notify } from './app-ui.js?v=20261228142040';
-import { scheduleRender } from './app-cards.js?v=20261228142040';
-import { justOpenedSample, justStartedNew, listSets, openSampleFile, startNewSet } from './app-storage.js?v=20261228142040';
-import { requireKey } from './app-key.js?v=20261228142040';
-import { SAMPLES } from './samples.js?v=20261228142040';
+import { $, hasContent, slides, state } from './app-state.js?v=20261228145239';
+import { loadImage } from './render.js?v=20261228145239';
+import { notify } from './app-ui.js?v=20261228145239';
+import { scheduleRender } from './app-cards.js?v=20261228145239';
+import { justOpenedSample, justStartedNew, listSets, openSampleFile, startNewSet } from './app-storage.js?v=20261228145239';
+import { requireKey } from './app-key.js?v=20261228145239';
+import { SAMPLES } from './samples.js?v=20261228145239';
 
 const MIN_LENGTH = 30;
 
 const hasWork = () => slides().some((s) => s.slot.image || (s.kind !== 'cta' && hasContent(s)));
 
+/** 다음에 열 때 어두운 덮개가 필요한지 from-hub.js가 봄 */
+function rememberScreen() {
+  try { localStorage.setItem('cardnews.lastScreen', $('welcome').hidden ? 'edit' : 'first'); } catch { /* 없어도 됨 */ }
+}
+
 function show(on) {
   document.body.classList.toggle('welcoming', on);
   $('welcome').hidden = !on;
   $('welcomeBack').hidden = !hasWork();
+  rememberScreen();
   if (!on) scheduleRender(); // 숨어 있던 카드의 글자 상자 위치를 다시 맞춤
 }
 
@@ -83,11 +89,13 @@ export function startWelcome() {
   $('welcomeBack').addEventListener('click', () => show(false));
   $('homeLogo').addEventListener('click', () => { show(true); window.scrollTo(0, 0); });
   if (!justStartedNew() && !state.apiKey && !hasWork()) show(true);
+  dispatchEvent(new Event('screen-ready')); // 덮개를 걷음 (from-hub.js)
 }
 
 /** 보관함과 글꼴까지 준비된 뒤: 저장한 세트가 있거나 작업이 있으면 편집 화면으로 */
 export async function readyWelcome() {
   if (!$('welcome').hidden && (hasWork() || (await listSets()).length)) show(false);
+  rememberScreen();
   if (justOpenedSample()) tellOpened();
   await renderSamples();
 }

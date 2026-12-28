@@ -1,21 +1,21 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { endSample } from './app-storage.js?v=20261228142040';
-import { normalizeTypo } from './lettering.js?v=20261228142040';
-import { loadSavedLogo } from './app-logo.js?v=20261228142040';
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261228142040';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261228142040';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261228142040';
-import { resolveKind } from './notice.js?v=20261228142040';
-import { composeOnce } from './compose-check.js?v=20261228142040';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228142040';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261228142040';
-import { $, CENTER, checkedText, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261228142040';
-import { changed, notify } from './app-ui.js?v=20261228142040';
-import { lookFrom } from './cover-look.js?v=20261228142040';
-import { requireKey } from './app-key.js?v=20261228142040';
-import { updateActions } from './app-generate.js?v=20261228142040';
-import { initExpand, researchRecord, updateExpand } from './app-expand.js?v=20261228142040';
+import { endSample } from './app-storage.js?v=20261228145239';
+import { normalizeTypo } from './lettering.js?v=20261228145239';
+import { loadSavedLogo } from './app-logo.js?v=20261228145239';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261228145239';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261228145239';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261228145239';
+import { resolveKind } from './notice.js?v=20261228145239';
+import { composeOnce } from './compose-check.js?v=20261228145239';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228145239';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261228145239';
+import { $, CENTER, checkedText, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261228145239';
+import { changed, notify } from './app-ui.js?v=20261228145239';
+import { lookFrom } from './cover-look.js?v=20261228145239';
+import { requireKey } from './app-key.js?v=20261228145239';
+import { updateActions } from './app-generate.js?v=20261228145239';
+import { initExpand, researchRecord, updateExpand } from './app-expand.js?v=20261228145239';
 
 // ── 시작 ───────────────────────────────────────
 

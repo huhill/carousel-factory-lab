@@ -724,7 +724,8 @@ dialog.sheet.photo-sheet { width: min(760px, calc(100vw - 32px)); }
 .photo-copy img { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto 8px; border-radius: 6px; }
 .photo-copy a { color: var(--sub); }
 
-/* huhil.kr 허브에서 넘어올 때 검은 화면에서 서서히 나타남 (js/from-hub.js) */
-html.from-hub { background: #000; }
-html.from-hub::after { content: ""; position: fixed; inset: 0; z-index: 9999; background: #000; pointer-events: none; transition: opacity 0.8s ease; }
-html.from-hub.hub-in::after { opacity: 0; }
+/* 첫 화면이 준비될 때까지 밝은 바탕이 비치지 않게 덮음 (js/from-hub.js).
+   html에 배경을 주면 첫 화면의 어두운 막이 가려지므로 덮개로만 처리 */
+html.covered::after { content: ""; position: fixed; inset: 0; z-index: 9999; background: #242320; pointer-events: none; transition: opacity 0.25s ease; }
+html.covered.from-hub::after { background: #000; transition-duration: 0.8s; }
+html.covered.uncover::after { opacity: 0; }
