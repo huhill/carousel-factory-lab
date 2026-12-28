@@ -1,17 +1,17 @@
 // 자동 제작 화면: 원문 여러 개 → 세트마다 글은 바로, 그림은 배치(반값)로 맡기고, 완성되면 보관함에 넣습니다.
 
-import { COVER_LAYOUTS, IMAGE_STYLES, MAX_BODY_COUNT } from './config.js?v=20261228101838';
-import { canTypo, coverChoice, normalizeLook, readChoice } from './cover-look.js?v=20261228101838';
-import { TONES } from './compose.js?v=20261228101838';
-import { formatKrw } from './pricing.js?v=20261228101838';
-import { cancelBatch } from './providers/openai-batch.js?v=20261228101838';
-import { $, draftData, saveDraft, state, store } from './app-state.js?v=20261228101838';
-import { notify } from './app-ui.js?v=20261228101838';
-import { toggleSettings } from './app-settings.js?v=20261228101838';
-import { updateActions } from './app-generate.js?v=20261228101838';
-import { deleteJob, endReview, getJob, listJobs, openReview, openSet, reviewJobId, saveJob } from './app-storage.js?v=20261228101838';
-import { approveJob, checkJob, estimateSet, startJob } from './auto-job.js?v=20261228101838';
-import { cleanLinks, emptyLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228101838';
+import { COVER_LAYOUTS, IMAGE_STYLES, MAX_BODY_COUNT } from './config.js?v=20261228103328';
+import { canTypo, coverChoice, normalizeLook, readChoice } from './cover-look.js?v=20261228103328';
+import { TONES } from './compose.js?v=20261228103328';
+import { formatKrw } from './pricing.js?v=20261228103328';
+import { cancelBatch } from './providers/openai-batch.js?v=20261228103328';
+import { $, draftData, saveDraft, state, store } from './app-state.js?v=20261228103328';
+import { notify } from './app-ui.js?v=20261228103328';
+import { toggleSettings } from './app-settings.js?v=20261228103328';
+import { updateActions } from './app-generate.js?v=20261228103328';
+import { deleteJob, endReview, getJob, listJobs, openReview, openSet, reviewJobId, saveJob } from './app-storage.js?v=20261228103328';
+import { approveJob, checkJob, estimateSet, startJob } from './auto-job.js?v=20261228103328';
+import { cleanLinks, emptyLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228103328';
 
 const MAX_SOURCES = 10;
 const MIN_LENGTH = 30;

@@ -4,14 +4,16 @@
 const ENDPOINT = 'https://api.openai.com/v1/responses';
 
 /**
- * @returns {Promise<{data: object, usage: object|null}>}
+ * @param opts.extra 웹 검색 도구처럼 요청에 더 넣을 값
+ * @returns {Promise<{data: object, usage: object|null, output: object[]}>} output = 응답 원본 (검색 기록 등)
  */
-export async function requestStructured({ apiKey, model, reasoning, instructions, input, schemaName, schema }) {
+export async function requestStructured({ apiKey, model, reasoning, instructions, input, schemaName, schema, extra }) {
   const body = {
     model,
     instructions,
     input,
     text: { format: { type: 'json_schema', name: schemaName, strict: true, schema } },
+    ...extra,
   };
   if (reasoning) body.reasoning = { effort: reasoning };
 
@@ -36,7 +38,7 @@ export async function requestStructured({ apiKey, model, reasoning, instructions
   if (json.status === 'incomplete') throw new Error('응답이 중간에 끊겼습니다. 원문을 조금 줄여서 다시 시도해주세요.');
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('응답 형식을 읽지 못했습니다. 다시 시도해주세요.'); }
-  return { data, usage: json.usage ?? null };
+  return { data, usage: json.usage ?? null, output: json.output ?? [] };
 }
 
 async function post(body, apiKey) {

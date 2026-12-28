@@ -1,16 +1,17 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261228101838';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261228101838';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261228101838';
-import { resolveKind } from './notice.js?v=20261228101838';
-import { composeOnce } from './compose-check.js?v=20261228101838';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228101838';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261228101838';
-import { $, checkedText, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261228101838';
-import { changed, notify } from './app-ui.js?v=20261228101838';
-import { toggleSettings } from './app-settings.js?v=20261228101838';
-import { updateActions } from './app-generate.js?v=20261228101838';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261228103328';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261228103328';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261228103328';
+import { resolveKind } from './notice.js?v=20261228103328';
+import { composeOnce } from './compose-check.js?v=20261228103328';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228103328';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261228103328';
+import { $, checkedText, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261228103328';
+import { changed, notify } from './app-ui.js?v=20261228103328';
+import { toggleSettings } from './app-settings.js?v=20261228103328';
+import { updateActions } from './app-generate.js?v=20261228103328';
+import { initExpand, researchRecord, updateExpand } from './app-expand.js?v=20261228103328';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -42,12 +43,14 @@ export function initCompose() {
   });
   $('composeClose').addEventListener('click', () => dialog.close());
   $('composeRun').addEventListener('click', runCompose);
+  initExpand({ needsApiKey, showError, onChange: () => { updateLength(); updateActions(); if (hasChoice(links)) resetLinks(); } });
 }
 
 const updateLength = () => {
   const { source, kind, allowSchedule } = readOpts();
   const how = kind === 'curation' ? ` · 큐레이션으로 만들어요 (항목마다 한 장 + 정리 장)` : kind !== 'notice' ? '' : ` · 행사·공지 글로 만들어요${allowSchedule ? ' (일정 정보가 있으면 일정 장도 함께)' : ''}`;
   $('composeLength').textContent = `${[...source].length.toLocaleString('ko-KR')}자${how}`;
+  updateExpand();
 };
 const showError = (text) => { $('composeError').textContent = text; $('composeError').hidden = false; };
 const spendText = (usd) => (usd != null ? ` (이번 요청 비용 ${formatKrw(usd)})` : '');
@@ -62,6 +65,7 @@ function readOpts() {
     tone: $('composeTone').value,
     allowSchedule: $('composeSchedule').checked,
     modern,
+    research: researchRecord(),
     kind: resolveKind($('composeKind').value, source, modern),
   };
 }
@@ -80,7 +84,7 @@ const hasCardText = () => state.title.trim() || state.bodies.some((b) => b.text.
 export async function runCompose() {
   $('composeError').hidden = true;
   const source = $('composeSource').value.trim();
-  if ([...source].length < 30) return showError('원문을 30자 이상 붙여넣어 주세요.');
+  if ([...source].length < 30) return showError('원문이 너무 짧아요. 30자 이상 붙여넣거나 ‘자료 찾아서 채우기’를 눌러 주세요.');
   if (needsApiKey()) return;
 
   const btn = $('composeRun');
@@ -122,7 +126,7 @@ function finishCompose(data, opts, usd, effort) {
   const result = normalizeComposition(data);
   // 원문 정보가 부족하면 카드는 그대로 두고 창에서 안내만
   if (result.insufficient || !result.slides.length) {
-    throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'}`);
+    throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'} 글이 짧다면 ‘자료 찾아서 채우기’를 써 보세요.`);
   }
   state.origin = makeOrigin(result, opts, { route: 'compose', effort });
   const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : opts.kind === 'curation' ? ' 항목 사진은 카드에 직접 넣어 주세요.' : '';

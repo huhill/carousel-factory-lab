@@ -1,17 +1,17 @@
 // 타이포그래피 썸네일: 카드 아래 글자 설정 줄 + 제목 글자 그리기 (그림은 app-generate 가 따로 만듦)
 
-import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261228101838';
-import { getProvider } from './providers/index.js?v=20261228101838';
-import { contrastRatio, loadImage, plainText } from './render.js?v=20261228101838';
+import { addSpend, costFromUsage, estimateCost, formatKrw, recordUsage } from './pricing.js?v=20261228103328';
+import { getProvider } from './providers/index.js?v=20261228103328';
+import { contrastRatio, loadImage, plainText } from './render.js?v=20261228103328';
 import {
   bare, cutLettering, dropRetired, LETTER_QUALITY, LETTER_TEXT_USD, letteringIssue, letteringPrompt, normalizeTypo, pickedStyle, planLettering, typoFor, readLettering, TYPO_STYLES, typoColor, typoShade,
-} from './lettering.js?v=20261228101838';
-import { hasTypo } from './cover-look.js?v=20261228101838';
-import { $, currentModel, effectiveColors, hasContent, isFillCover, slides, state, storyText } from './app-state.js?v=20261228101838';
-import { changed, hideNotice, notify } from './app-ui.js?v=20261228101838';
-import { toggleSettings } from './app-settings.js?v=20261228101838';
-import { updateLetters } from './app-letters.js?v=20261228101838';
-import { scheduleRender } from './app-cards.js?v=20261228101838';
+} from './lettering.js?v=20261228103328';
+import { hasTypo } from './cover-look.js?v=20261228103328';
+import { $, currentModel, effectiveColors, hasContent, isFillCover, slides, state, storyText } from './app-state.js?v=20261228103328';
+import { changed, hideNotice, notify } from './app-ui.js?v=20261228103328';
+import { toggleSettings } from './app-settings.js?v=20261228103328';
+import { updateLetters } from './app-letters.js?v=20261228103328';
+import { scheduleRender } from './app-cards.js?v=20261228103328';
 
 /** 글자가 놓일 띠 색 (띠가 아니면 '') */
 const ground = () => (state.cover.layout === 'band' ? effectiveColors().coverPanel : '');

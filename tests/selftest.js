@@ -384,6 +384,20 @@ const CHECKS = [
     const r = normalizeComposition({ slides: [], hashtags: ['#a', 'b', '#c', '#d', '#e', '#f', '#g', '#h'] });
     return r.hashtags.join(' ');
   }],
+  ['자료 찾아서 채우기 (출처 맞추기 · 버튼 보임)', async (win, doc) => {
+    const v = new URL(doc.querySelector('script[type="module"]').src).search;
+    const { normalizeExpanded, buildExpandRequest } = await import(`../js/expand.js${v}`);
+    const out = [{ type: 'web_search_call', action: { type: 'search', sources: [{ url: 'https://a.kr/doc.pdf#page=3' }, { url: 'https://b.kr/n?lang=ko' }, { url: 'https://c.kr/view?id=1' }] } }, { type: 'web_search_call', action: { type: 'open_page', url: 'https://d.kr/' } }];
+    const src = (...urls) => ({ text: '문단', sources: urls.map((url) => ({ url, title: '제목' })) });
+    const r = normalizeExpanded({ parts: [src('https://a.kr/doc.pdf', 'https://b.kr/n'), src('https://c.kr/view?id=2', 'javascript:alert(1)', 'https://made.up/x'), src('https://d.kr'), { text: ' ', sources: [] }], missing: '' }, out);
+    const req = buildExpandRequest('커피', new Date(2026, 11, 28));
+    const box = doc.getElementById('composeSource');
+    const keep = box.value;
+    const shown = (n) => { box.value = '가'.repeat(n); box.dispatchEvent(new win.Event('input')); return !doc.getElementById('composeExpand').hidden; };
+    const show = [shown(10), shown(700)].join('>');
+    box.value = keep; box.dispatchEvent(new win.Event('input'));
+    return `${r.parts.map((p) => p.sources.map((s) => s.url).join('+') || '없음').join(' | ')} 검색=${r.searches} 날짜=${req.input.includes('2026년 12월 28일')} 상한=${req.extra.max_tool_calls} 버튼=${show}`;
+  }],
   ['원문으로 구성 · 기본 (가짜 응답)', async (win, doc) => {
     doc.getElementById('composeOpen').click();
     const src = doc.getElementById('composeSource');

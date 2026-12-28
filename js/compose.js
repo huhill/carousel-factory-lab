@@ -1,6 +1,6 @@
 // 원문 → 카드뉴스 구성 요청 만들기 (지시문 + 응답 형식)
 
-import { MAX_BODY_COUNT, SLIDE_LAYOUTS, TEXT_MODEL } from './config.js?v=20261228101838';
+import { MAX_BODY_COUNT, SLIDE_LAYOUTS, TEXT_MODEL } from './config.js?v=20261228103328';
 
 /** 인스타그램이 받는 해시태그 수 */
 export const MAX_HASHTAGS = 5;
@@ -650,7 +650,7 @@ function fitLayout(layout, text) {
  * @param {object} result normalizeComposition 결과
  * @param {'compose'|'auto'} route 원문으로 구성 / 자동 제작
  */
-export function makeOrigin(result, { source, ...settings }, { route, effort }) {
+export function makeOrigin(result, { source, research = null, ...settings }, { route, effort }) {
   return JSON.parse(JSON.stringify({
     at: Date.now(),
     route,
@@ -659,6 +659,7 @@ export function makeOrigin(result, { source, ...settings }, { route, effort }) {
     effort,
     settings,
     source,
+    ...(research ? { research } : {}), // 자료 찾아서 채우기: 처음 적은 짧은 글 + 문단별 출처
     result,
   }));
 }

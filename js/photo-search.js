@@ -1,8 +1,8 @@
 // 사진 찾기: 인터넷 전체(OpenAI 이미지 웹 검색) · 무료 공개 사진(Openverse · 위키미디어 공용)
 // 결과 = { thumb, url, w, h, title, page, credit, badge, note }
 
-import { TEXT_MODEL } from './config.js?v=20261228101838';
-import { requestStructured } from './providers/openai-text.js?v=20261228101838';
+import { TEXT_MODEL } from './config.js?v=20261228103328';
+import { requestStructured } from './providers/openai-text.js?v=20261228103328';
 
 const ENDPOINT = 'https://api.openai.com/v1/responses';
 const OPENVERSE = 'https://api.openverse.org/v1/images/';
