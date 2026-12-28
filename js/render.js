@@ -1,15 +1,15 @@
 // 캔버스 렌더러: 슬라이드 하나를 지정 해상도로 그립니다.
 // 모든 수치는 1080px 기준으로 잡고 짧은 변 길이에 비례해 축소/확대합니다.
 
-import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261224164555';
-import { fontStack } from './fonts.js?v=20261224164555';
-import { isPixel } from './pixel.js?v=20261224164555';
-import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261224164555';
-import { drawSplit, frameOf, isMoved } from './letter-split.js?v=20261224164555';
-import { paintedLettering } from './letter-paint.js?v=20261224164555';
-import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261224164555';
-import { drawCuration } from './curation.js?v=20261224164555';
-import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261224164555';
+import { BRAND, CREDIT_FONT, CREDIT_STYLE, EMPHASIS_STYLE } from './config.js?v=20261228093511';
+import { fontStack } from './fonts.js?v=20261228093511';
+import { isPixel } from './pixel.js?v=20261228093511';
+import { normalizeTypo, pickedStyle, typoShade } from './lettering.js?v=20261228093511';
+import { drawSplit, frameOf, isMoved } from './letter-split.js?v=20261228093511';
+import { paintedLettering } from './letter-paint.js?v=20261228093511';
+import { cutoutOf, cutoutSticker, hasAlpha } from './cutout.js?v=20261228093511';
+import { drawCuration } from './curation.js?v=20261228093511';
+import { drawPiece, layoutCollage, paperShadow, tornPath } from './collage.js?v=20261228093511';
 
 /** 이번 렌더의 색: config 의 브랜드 색 + 설정에서 바꾼 색 */
 let C = { ...BRAND.colors };
@@ -177,7 +177,7 @@ function drawSlide(canvas, slide, { width, height, logo, bodyImages, fonts }) {
   }
   if (slide.kind === 'body' && slide.item && slide.layout.startsWith('cur')) {
     return drawCuration(ctx, width, height, s, fonts, { ...slide, useImage: bodyImages }, {
-      C, exporting, photoFx, tallBottom: tallBottom(width, height, s), zoomMin: ZOOM_MIN, zoomMax: ZOOM_MAX,
+      C, exporting, photoFx, drawGrid, tallBottom: tallBottom(width, height, s), zoomMin: ZOOM_MIN, zoomMax: ZOOM_MAX,
       setFont, fitText, drawLines, addTextBox, drawImageCover, drawCredit, textLayer, contrastText, contrastRatio,
       align, alignX, alignLeft, setFrame: (f) => { imageFrame = f; },
     });
@@ -1863,16 +1863,11 @@ function drawBlurredCover(ctx, img, W, H, blur, focus) {
   ctx.restore();
 }
 
-/**
- * 그림이 없는 칸: 본문 배경색 + 희미한 모눈 (스티커만 얹어 쓰는 장도 그대로 내보낼 수 있게)
- * 안내 문구('이미지 생성 전')는 편집 화면에서만
- */
-function drawPlaceholder(ctx, x, y, w, h, s, font, withLabel = true) {
-  ctx.save();
-  ctx.fillStyle = C.bg;
-  ctx.fillRect(x, y, w, h);
-  const ink = contrastText(C.bg) === '#FFFFFF' ? '255,255,255' : '0,0,0';
+/** 희미한 모눈. base = 깔린 바탕색 (어두우면 흰 선, 밝으면 검은 선) */
+function drawGrid(ctx, x, y, w, h, s, base) {
+  const ink = contrastText(base) === '#FFFFFF' ? '255,255,255' : '0,0,0';
   const step = 40 * s;
+  ctx.save();
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
@@ -1886,6 +1881,18 @@ function drawPlaceholder(ctx, x, y, w, h, s, font, withLabel = true) {
   for (let gy = oy; gy <= y + h; gy += step) { ctx.moveTo(x, gy); ctx.lineTo(x + w, gy); }
   ctx.stroke();
   ctx.restore();
+}
+
+/**
+ * 그림이 없는 칸: 본문 배경색 + 희미한 모눈 (스티커만 얹어 쓰는 장도 그대로 내보낼 수 있게)
+ * 안내 문구('이미지 생성 전')는 편집 화면에서만
+ */
+function drawPlaceholder(ctx, x, y, w, h, s, font, withLabel = true) {
+  ctx.save();
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  drawGrid(ctx, x, y, w, h, s, C.bg);
   if (!withLabel || exporting) return;
   setFont(ctx, font, font.weights.body, 28 * s, 0);
   ctx.textAlign = 'center';

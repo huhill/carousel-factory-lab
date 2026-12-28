@@ -2,8 +2,8 @@
 //  A 사진 중심 · B 포인트 색 바탕과 큰 번호 · C 큰 이름과 목차
 // 글자 맞춤·사진·출처처럼 다른 카드와 같이 쓰는 도구는 render.js 가 kit 으로 넘겨줌
 
-import { hasAlpha } from './cutout.js?v=20261224164555';
-import { fontStack } from './fonts.js?v=20261224164555';
+import { hasAlpha } from './cutout.js?v=20261228093511';
+import { fontStack } from './fonts.js?v=20261228093511';
 
 export const CUR_PLACEHOLDERS = { name: '이름을 입력하세요', text: '추천하는 이유', meta: '짧은 정보 (저자·위치·가격 등)', list: '정리 장 제목', empty: '큐레이션 장을 만들면 여기에 목록이 모여요' };
 
@@ -117,8 +117,11 @@ function placeWhole({ ctx, s, kit }, image, { cx, cy, maxW, maxH, focus, range =
 function photoPanel(e, x, y, w, h) {
   const { ctx, slide, kit, C } = e;
   if (!isWhole(slide.image, slide.item.fit)) { kit.drawImageCover(ctx, slide.image, x, y, w, h, slide.focus, true, kit.photoFx); return; }
-  ctx.fillStyle = mix(C.bg, C.text, 0.1);
+  // 책 표지처럼 통째로 올리는 그림: 옅은 판 + 희미한 모눈
+  const base = mix(C.bg, C.text, 0.1);
+  ctx.fillStyle = base;
   ctx.fillRect(x, y, w, h);
+  kit.drawGrid(ctx, x, y, w, h, e.s, base);
   placeWhole(e, slide.image, { cx: x + w / 2, cy: y + h / 2, maxW: w * 0.84, maxH: h * 0.82, focus: slide.focus, range: [w, h], track: true, clip: [x, y, w, h] });
 }
 

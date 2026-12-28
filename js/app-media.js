@@ -1,10 +1,10 @@
 // 직접 넣는 사진: 파일 선택 · 끌어다 놓기
 
-import { loadImage } from './render.js?v=20261224164555';
-import { CENTER } from './app-state.js?v=20261224164555';
-import { isAutoCredit } from './photo-search.js?v=20261224164555';
-import { hideNotice, notify } from './app-ui.js?v=20261224164555';
-import { scheduleRender } from './app-cards.js?v=20261224164555';
+import { loadImage } from './render.js?v=20261228093511';
+import { CENTER } from './app-state.js?v=20261228093511';
+import { isAutoCredit } from './photo-search.js?v=20261228093511';
+import { hideNotice, notify } from './app-ui.js?v=20261228093511';
+import { scheduleRender } from './app-cards.js?v=20261228093511';
 
 // ── 직접 넣은 사진 ─────────────────────────────
 
