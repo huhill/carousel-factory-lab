@@ -64,6 +64,10 @@ const SCENARIOS = {
   cover_band: draft({ coverLayout: 'band', coverCredit: '김영사' }),
   cover_box: draft({ coverLayout: 'box', coverCredit: '김영사', sizePreset: 'ig-square', settings: { colors: { coverPanel: '#1D1D1F' } } }),
   cover_split: draft({ coverLayout: 'split', coverCredit: '김영사', settings: { colors: { coverPanel: '#E83000' } } }),
+  // 기본형의 제목 위치·어두운 배경
+  cover_look_top: draft({ coverLayout: 'classic', coverLook: { pos: 'top' } }),
+  cover_look_middle: draft({ coverLayout: 'classic', coverLook: { pos: 'middle' } }),
+  cover_look_full: draft({ coverLayout: 'classic', coverLook: { pos: 'middle', shade: 'full' } }),
   // 보조 문구 (제목 밑 작은 글씨)
   cover_classic_sub: draft({ coverLayout: 'classic', coverSubtitle: '단톡방 침묵의 심리학, 방관자 효과' }),
   cover_band_sub: draft({ coverLayout: 'band', coverSubtitle: '단톡방 침묵의 심리학, 방관자 효과' }),
@@ -132,6 +136,12 @@ const MOTION_SCRIPT = {
   })),
 };
 
+const CURATION_TEXT = '혼자 읽기 좋은 책 추천\n1. 첫째 책 - 가 저자. 짧은 글이라 자기 전에 한 편씩 읽기 편하다.\n2. 둘째 책 - 나 저자. 그림이 많아 글이 부담스러운 날에 좋다.\n3. 셋째 책 - 다 저자. 산책 이야기라 읽고 나면 걷고 싶어진다.';
+const CURATION_REPLY = {
+  items: ['첫째 책', '둘째 책', '셋째 책'].map((name, i) => ({ evidence: [`${name} - ${'가나다'[i]} 저자`], name, reason: i === 2 ? '' : `${name}을 고른 이유예요.`, meta: `${'가나다'[i]} 저자` })),
+  list_title: '혼자 읽는 책 3권', title: '혼자 읽기 좋은\n책 3권', slides: undefined,
+};
+
 // ── 가짜 OpenAI 응답 ──
 function mockOpenAI(win) {
   win.__calls = [];
@@ -146,6 +156,17 @@ function mockOpenAI(win) {
     }
     if (u.includes('/responses')) {
       win.__bodies.push(String(opts.body ?? ''));
+      if (String(opts.body ?? '').includes('"web_search"')) {
+        const photo = win.document.createElement('canvas');
+        photo.width = 640; photo.height = 400;
+        photo.getContext('2d').fillRect(0, 0, 640, 400);
+        const src = photo.toDataURL('image/jpeg');
+        const item = (image_url, page) => ({ type: 'image_result', caption: '<b>굵게</b>', image_url, thumbnail_url: src, image_width: 640, image_height: 400, source_website_url: page });
+        return new win.Response(JSON.stringify({
+          output: [{ type: 'web_search_call', action: { query: '찾은 말' }, results: [item('javascript:alert(1)', ''), item(src, 'https://www.example.com/a'), item('https://localhost:1/none.jpg', 'https://m.example.org/b')] }],
+          usage: { input_tokens: 1000, output_tokens: 50 },
+        }), { status: 200 });
+      }
       const data = {
         title: '테스트 타이틀', cta: '테스트 CTA',
         slides: [
@@ -156,6 +177,7 @@ function mockOpenAI(win) {
         caption: '테스트 캡션', hashtags: ['#테스트', '해시'],
       };
       if (String(opts.body ?? '').includes('"name":"motion_reel"')) Object.assign(data, MOTION_SCRIPT);
+      if (String(opts.body ?? '').includes('"name":"curation"')) Object.assign(data, CURATION_REPLY);
       return new win.Response(JSON.stringify({
         status: 'completed',
         output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(data) }] }],
@@ -366,6 +388,20 @@ const CHECKS = [
     const { normalizeComposition } = await import(`../js/compose.js${v}`);
     const r = normalizeComposition({ slides: [], hashtags: ['#a', 'b', '#c', '#d', '#e', '#f', '#g', '#h'] });
     return r.hashtags.join(' ');
+  }],
+  ['자료 찾아서 채우기 (출처 맞추기 · 버튼 보임)', async (win, doc) => {
+    const v = new URL(doc.querySelector('script[type="module"]').src).search;
+    const { normalizeExpanded, buildExpandRequest } = await import(`../js/expand.js${v}`);
+    const out = [{ type: 'web_search_call', action: { type: 'search', sources: [{ url: 'https://a.kr/doc.pdf#page=3' }, { url: 'https://b.kr/n?lang=ko' }, { url: 'https://c.kr/view?id=1' }] } }, { type: 'web_search_call', action: { type: 'open_page', url: 'https://d.kr/' } }];
+    const src = (...urls) => ({ text: '문단', sources: urls.map((url) => ({ url, title: '제목' })) });
+    const r = normalizeExpanded({ parts: [src('https://a.kr/doc.pdf', 'https://b.kr/n'), src('https://c.kr/view?id=2', 'javascript:alert(1)', 'https://made.up/x'), src('https://d.kr'), { text: ' ', sources: [] }], missing: '' }, out);
+    const req = buildExpandRequest('커피', new Date(2026, 11, 28));
+    const box = doc.getElementById('composeSource');
+    const keep = box.value;
+    const shown = (n) => { box.value = '가'.repeat(n); box.dispatchEvent(new win.Event('input')); return !doc.getElementById('composeExpand').hidden; };
+    const show = [shown(10), shown(700)].join('>');
+    box.value = keep; box.dispatchEvent(new win.Event('input'));
+    return `${r.parts.map((p) => p.sources.map((s) => s.url).join('+') || '없음').join(' | ')} 검색=${r.searches} 날짜=${req.input.includes('2026년 12월 28일')} 상한=${req.extra.max_tool_calls} 버튼=${show}`;
   }],
   ['원문으로 구성 · 기본 (가짜 응답)', async (win, doc) => {
     doc.getElementById('composeOpen').click();
@@ -814,6 +850,18 @@ const CHECKS = [
     await pick(before);
     return `버튼=${hidden && shown && btn.hidden} 섞임=${far(first, mixed)} 유지=${!far(mixed, again)}`;
   }],
+  ['타이포 손글씨 뺌 (이전 카드는 유지)', async (win, doc) => {
+    await loadHook(win);
+    const L = win.__hook.lettering;
+    const menu = [...doc.querySelectorAll('[data-id="cover"] .typo-style option')].filter((o) => !o.hidden).map((o) => o.textContent.replace(/ \(.*/, '')).join('/');
+    const old = L.normalizeTypo({ style: 'pen', title: '예전 제목', made: 'pen|#B01010' });
+    const fresh = L.normalizeTypo({ style: 'pen' });
+    const again = L.dropRetired(old);
+    mockOpenAI(win);
+    await L.planLettering({ apiKey: 'sk-selftest-dummy', title: '예전 제목', typo: old }).catch(() => {});
+    const body = win.__bodies.at(-1) ?? '';
+    return `${menu} 이전=${old.style} 새로=${fresh.style} 다시=${again.style} 요청=${body.includes('cover_lettering')} 손글씨후보=${body.includes('pen =')}`;
+  }],
   ['타이포그래피 썸네일·글자 옮기기', async (win, doc) => {
     const card = doc.querySelector('[data-id="cover"]');
     const canvas = card.querySelector('canvas');
@@ -947,6 +995,292 @@ const CHECKS = [
     $('composeRun').click();
     await settle(win, 1500);
     return `${opened} → 내 글=${layout()} 제목=${JSON.parse(key('cardnews.draft.v1')).title} 예시로고=${Boolean(key('cardnews.sampleLogo'))} 내로고=${key('cardnews.logo') === own} 글꼴=${font()} 품질=${$('quality').value} 본문=${JSON.parse(key('cardnews.draft.v1')).bodies.map((b) => b.layout)} ${$('generate').textContent}`;
+  }],
+  ['썸네일 옵션 (위치·어두운 배경·타이포 켜기·예전 형식 잇기)', async (win, doc) => {
+    const card = doc.querySelector('[data-id="cover"]');
+    const canvas = card.querySelector('canvas');
+    const row = card.querySelector('.cover-row');
+    const typoRow = card.querySelector('.typo-row');
+    const q = (s) => row.querySelector(s);
+    const sel = card.querySelector('.layout-select');
+    const before = sel.value;
+    const { lettering: L, appState: S } = await loadHook(win);
+    const cover = S.state.cover;
+    const keep = { image: cover.image, look: cover.look };
+    const set = async (el, v, type = 'change') => { el.value = v; el.dispatchEvent(new win.Event(type)); await settle(win, 400); };
+    const box = (w, h, color) => { const c = doc.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, w, h); return c; };
+    const load = async (c) => { const i = new win.Image(); i.src = c.toDataURL(); await i.decode(); return i; };
+    cover.image = await load(box(400, 500, '#ffffff'));
+    await set(sel, 'classic');
+    // 카드 오른쪽 끝(글자 없는 줄)의 밝기를 위·가운데·아래에서
+    const tone = () => [0.04, 0.5, 0.96].map((k) => canvas.getContext('2d').getImageData(canvas.width - 6, Math.round(canvas.height * k), 1, 1).data[0]);
+    const darkest = () => { const t = tone(); return ['위', '중간', '아래'][t.indexOf(Math.min(...t))]; };
+    const follow = [];
+    for (const p of ['top', 'middle', 'bottom']) { await set(q('.cover-pos'), p); follow.push(darkest()); }
+    await set(q('.cover-shade select'), 'full');
+    const even = new Set(tone()).size === 1;
+    await set(q('.cover-shade select'), 'none');
+    const none = tone().every((v) => v === 255);
+    // 타이포그래피: 켜면 글자 설정이 나오고, 글자 자리를 따라 어두워짐
+    await set(q('.cover-shade select'), 'text');
+    const off = typoRow.hidden;
+    q('[data-act="typo"]').click();
+    cover.lettering = await load(box(600, 300, '#ff0000'));
+    cover.typo = L.normalizeTypo({ style: 'puffy', title: S.state.title, made: 'puffy|#FFFFFF' });
+    await set(q('.cover-pos'), 'top');
+    const red = () => { const d = canvas.getContext('2d').getImageData(Math.round(canvas.width / 2), 0, 1, canvas.height).data; let a = -1; let b = -1; for (let y = 0; y < canvas.height; y++) if (d[y * 4] > 200 && d[y * 4 + 1] < 60) { if (a < 0) a = y; b = y; } return [a, b].map((v) => Math.round((v / canvas.height) * 100)); };
+    const typoTop = red();
+    const typoDark = darkest();
+    await set(q('.cover-pos'), 'bottom');
+    const typoLow = red();
+    // 띠: 띠 안에 글자, 위치·배경 옵션 숨김, 꽉 채움 못 고름
+    await set(sel, 'band');
+    const band = red();
+    const bandUi = q('.cover-pos').hidden && q('.cover-shade').hidden && !typoRow.hidden && typoRow.querySelector('[value="fill"]').disabled;
+    const ground = L.typoColor(cover.typo, '#F6F2EB') + L.typoColor(cover.typo, '#1D1D1F');
+    const swap = L.typoFor(L.normalizeTypo({ style: 'fill' }), 'band').style;
+    // 되돌리기
+    await set(sel, 'classic');
+    await settle(win, 1300); // 1초 안의 변경은 한 단계로 묶이므로
+    q('[data-act="typo"]').click();
+    await settle(win, 1300);
+    const offNow = cover.look.typo;
+    doc.getElementById('undoBtn').click();
+    await settle(win, 400);
+    const undo = `${offNow}>${cover.look.typo}`;
+    // 예전 형식 → 기본형
+    cover.look = { typo: false, pos: 'bottom', shade: 'text', amount: 0.78 };
+    await set(sel, 'center');
+    const oldRow = row.hidden;
+    await set(sel, 'classic');
+    const fromCenter = `${cover.look.pos}/${cover.look.shade}`;
+    await set(sel, 'typo');
+    await set(sel, 'classic');
+    const fromTypo = `${cover.look.pos}/${cover.look.typo}`;
+    const menu = [...sel.options].filter((o) => !o.hidden).map((o) => o.text).join(',');
+    cover.lettering = null;
+    cover.typo = L.normalizeTypo(null);
+    cover.look = keep.look;
+    cover.image = keep.image;
+    await set(sel, before);
+    return `따라감=${follow.join('·')} 전체=${even} 없음=${none} 타이포=${off} 위${typoTop}${typoDark} 아래${typoLow} 띠${band} ${bandUi} 글자색=${ground} 꽉채움→${swap} 되돌리기=${undo} 예전=${oldRow} ${fromCenter} ${fromTypo} 메뉴=${menu}`;
+  }],
+  ['타이포 글자 배치 (나누기·옮기기·칠하기·되돌리기)', async (win, doc) => {
+    const card = doc.querySelector('[data-id="cover"]');
+    const canvas = card.querySelector('canvas');
+    const row = card.querySelector('.typo-row');
+    const q = (s) => row.querySelector(s);
+    const sel = card.querySelector('.layout-select');
+    const before = sel.value;
+    const { lettering: L, appState: S } = await loadHook(win);
+    // 네모로 그린 '가나 다라 / 마바': 글자마다 획 둘 (왼쪽 덩어리 + 오른쪽 기둥)
+    const g = doc.createElement('canvas');
+    g.width = 900; g.height = 500;
+    const x = g.getContext('2d');
+    x.fillStyle = '#00ff00'; x.fillRect(0, 0, 900, 500);
+    x.fillStyle = '#ffffff';
+    [[40, 40], [230, 40], [480, 40], [670, 40], [40, 260], [230, 260]].forEach(([a, b]) => { x.fillRect(a, b + 20, 90, 120); x.fillRect(a + 105, b, 50, 170); });
+    const img = new win.Image();
+    img.src = L.cutLettering(g);
+    await img.decode();
+    const title = S.state.title;
+    S.state.title = '가나 다라\n마바';
+    S.state.cover.lettering = img;
+    S.state.cover.typo = L.normalizeTypo({ style: 'angular', title: S.state.title, lines: ['가나 다라', '마바'] });
+    sel.value = 'typo';
+    sel.dispatchEvent(new win.Event('change'));
+    await settle(win, 600);
+    q('[data-act="arrange"]').click();
+    for (let i = 0; i < 60 && !S.state.cover.typo.split; i++) await sleep(50);
+    await settle(win, 400);
+    const typo = () => S.state.cover.typo;
+    const runs = {};
+    typo().split.map.split('.').forEach((r) => { const [k, n] = r.split(':').map((v) => parseInt(v, 36)); if (k) runs[k] = (runs[k] ?? 0) + n; });
+    const even = Object.values(runs).every((n) => Math.abs(n / runs[1] - 1) < 0.1);
+    // 카드 폭의 90% 에 맞춰 그려지므로 그림 좌표 → 화면 좌표
+    const s = (canvas.width * 0.9) / img.naturalWidth;
+    const left = canvas.width * 0.05;
+    const topY = 60 * (canvas.width / 1080);
+    const at = (px, py) => { const r = canvas.getBoundingClientRect(); const k = r.width / canvas.width; return { clientX: r.left + (left + (px - 40) * s) * k, clientY: r.top + (topY + (py - 40) * s) * k }; };
+    const fire = (el, t, p) => el.dispatchEvent(new win.PointerEvent(t, { ...p, pointerId: 9, pointerType: 'mouse', bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1 }));
+    const drag = async (el, a, b) => { fire(el, 'pointerdown', a); fire(win, 'pointermove', b); fire(win, 'pointerup', b); await settle(win, 1200); };
+    const say = () => typo().split.moves.map((m) => m.map((v) => (Math.round(v * 100) / 100).toString()).join(',')).join(' ');
+    await drag(canvas, at(530, 120), at(530, 320)); // 낱말 '다라' 를 아래로
+    const word = say();
+    const box = card.querySelector('.letter-box');
+    const mid = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
+    const c = mid(box);
+    const h = mid(box.querySelector('.sticker-handle'));
+    await drag(box.querySelector('.sticker-handle'), h, { clientX: c.clientX + (h.clientX - c.clientX) * 0.8, clientY: c.clientY + (h.clientY - c.clientY) * 0.8 });
+    const scaled = typo().split.moves[2][0].toFixed(2);
+    const up = mid(box.querySelector('.sticker-rotate'));
+    await drag(box.querySelector('.sticker-rotate'), up, { clientX: c.clientX + (c.clientY - up.clientY), clientY: c.clientY }); // 90도
+    const turned = typo().split.moves[2][1].toFixed(2);
+    doc.getElementById('undoBtn').click();
+    await settle(win, 400);
+    const undone = typo().split.moves[2][1].toFixed(2);
+    // 조각 넘기기: '가' 의 기둥을 '나' 로
+    q('[data-act="fix"]').click();
+    await settle(win, 300);
+    await drag(canvas, at(170, 120), at(275, 120));
+    const given = {};
+    typo().split.map.split('.').forEach((r) => { const [k, n] = r.split(':').map((v) => parseInt(v, 36)); given[k] = (given[k] ?? 0) + n; });
+    q('[data-act="fix"]').click();
+    // 옮긴 글자 칠하기
+    q('[data-act="paint"]').click();
+    q('.typo-paint-color').value = '#3366ff';
+    await settle(win, 300);
+    const [, , mx, my] = typo().split.moves[2];
+    const z = typo().split.moves[2][0];
+    const iw = img.naturalWidth;
+    const spot = at(40 + mx * iw + (525 - 40) * z, 40 + my * iw + (120 - 40) * z);
+    fire(canvas, 'pointerdown', spot);
+    fire(canvas, 'pointerup', spot);
+    await settle(win, 400);
+    const r = canvas.getBoundingClientRect();
+    const ink = [...canvas.getContext('2d').getImageData((spot.clientX - r.left) * (canvas.width / r.width), (spot.clientY - r.top) * (canvas.width / r.width), 1, 1).data].slice(0, 3).join(',');
+    q('[data-act="paint"]').click();
+    const kept = JSON.stringify(L.normalizeTypo(JSON.parse(JSON.stringify(typo()))).split) === JSON.stringify(typo().split);
+    const bad = L.normalizeTypo({ split: { ...typo().split, map: '1:5' } }).split;
+    q('[data-act="home"]').click();
+    await settle(win, 300);
+    const home = typo().split.moves.every((m) => m.join() === '1,0,0,0') && q('[data-act="home"]').hidden;
+    S.state.title = title;
+    S.state.cover.lettering = null;
+    S.state.cover.typo = L.normalizeTypo(null);
+    sel.value = before;
+    sel.dispatchEvent(new win.Event('change'));
+    await settle(win, 600);
+    return `글자=${Object.keys(runs).length} 고름=${even} 낱말=${word} 크기=${scaled} 회전=${turned}→${undone} 넘김=${given[2] > given[1] * 1.5} 칠=${ink} 저장=${kept}/${bad} 처음=${home} 형식=${before}→${S.state.cover.layout}`;
+  }],
+  ['큐레이션 (가짜 응답)', async (win, doc) => {
+    const v = new URL(doc.querySelector('script[type="module"]').src).search;
+    const { resolveKind } = await import(`../js/notice.js${v}`);
+    const { appState, autoJob } = await loadHook(win);
+    const { state } = appState; mockOpenAI(win); state.apiKey = 'sk-selftest-dummy'; // 앞 검사에서 앱을 새로 띄웠으므로 다시
+    const guess = [
+      CURATION_TEXT,
+      '주말에 가기 좋은 동네책방 모음\n『가 책방』 골목 안쪽\n• 나 책방: 옥상이 있다\n• 다 책방: 밤까지 연다\n• 라 책방: 고양이가 산다',
+      '추천 도서 증정 행사\n일시: 1월 5일 오후 3시\n장소: 1층 로비\n대상: 누구나\n신청: 선착순 20명',
+      '1. 왕은 배를 띄웠다.\n2. 배는 돌아오지 않았다.\n3. 사람들은 기다렸다.',
+      '# 추천 영화 3편\n## 01. 《가》(1991)\n글\n## 02. 《나》(1999)\n글\n## 03. 《다》(2004)\n글',
+      '올해 읽은 책 중 다섯 권을 골라봤습니다.\n먼저 《가》인데요. 다음은 《나》라는 책입니다. 《다》는 소설이에요.',
+      '그는 《가》로 알려졌다. 《나》와 《다》에서도 같은 질문을 던졌다.',
+      '추천받은 글\n---\n**가** 이야기\n---\n**나** 이야기\n---\n**다** 이야기\n---\n끝',
+      '이 책은 추천할 만한 책이 아니라는 말을 들었다. 그래도 그는 끝까지 읽었다.',
+    ].map((t) => resolveKind('auto', t)).join(',');
+    const layouts = () => [...doc.querySelectorAll('.slide-card .layout-select')].filter((x) => !x.hidden).map((x) => x.value).join(',');
+    const compose = async (kind) => {
+      doc.getElementById('composeOpen').click();
+      doc.getElementById('composeModern').checked = false;
+      doc.getElementById('composeModern').dispatchEvent(new win.Event('change'));
+      doc.getElementById('composeSource').value = CURATION_TEXT;
+      doc.getElementById('composeKind').value = kind;
+      doc.getElementById('composeSource').dispatchEvent(new win.Event('input'));
+      const hint = doc.getElementById('composeLength').textContent;
+      doc.getElementById('composeRun').click();
+      for (let i = 0; i < 100 && doc.getElementById('composeDialog').open; i++) await sleep(50);
+      await settle(win, 500);
+      return `${hint} → ${layouts()}`;
+    };
+    const auto = await compose('auto');
+    const third = doc.querySelector(`[data-id="${state.bodies[2].id}"] .msg`);
+    const blank = `${doc.body.textContent.includes('이유를 비워 뒀어요: 셋째 책.')}/${!third.hidden && third.textContent.startsWith('추천 이유가 비어')}`;
+    const facts = [...doc.querySelectorAll('.fact-row')].filter((r) => !r.hidden).length;
+    const picked = await compose('curation');
+    const shown = [...doc.querySelector('[data-id="' + state.bodies[0].id + '"] .layout-select').options].filter((o) => !o.hidden && o.value.startsWith('cur')).map((o) => o.value).join('/');
+    doc.getElementById('composeKind').value = 'auto';
+    // 한 장에서 바꾸면 항목 장 모두
+    const first = doc.querySelector(`[data-id="${state.bodies[0].id}"]`);
+    const sel = first.querySelector('.layout-select');
+    sel.value = 'curB';
+    sel.dispatchEvent(new win.Event('change'));
+    await settle(win, 400);
+    const all = layouts();
+    // 사진: 넣기 전후 그림이 달라지고, AI 그림 버튼은 없음
+    const cv = first.querySelector('canvas');
+    const before = await hashCanvas(cv);
+    const dt = new win.DataTransfer();
+    dt.items.add(await testPng(win, 400, 600, '#2e7d32'));
+    const file = first.querySelector('[data-act="upload"] input');
+    file.files = dt.files;
+    file.dispatchEvent(new win.Event('change'));
+    await settle(win, 700);
+    const photo = before !== await hashCanvas(cv) && !first.querySelector('.item-fit').hidden && !first.querySelector('.zoom-row').hidden;
+    const ai = appState.slides().filter((s) => appState.drawsImage(s)).length;
+    // 이름을 고치면 정리 장도 같이 바뀜
+    const list = doc.querySelector(`[data-id="${state.bodies.at(-1).id}"] canvas`);
+    const listBefore = await hashCanvas(list);
+    const ed = await startEditing(win, first);
+    const field = ed.value;
+    ed.value = '새 이름';
+    ed.dispatchEvent(new win.Event('input'));
+    await settle(win, 400);
+    ed.dispatchEvent(new win.Event('blur'));
+    await settle(win, 300);
+    const synced = listBefore !== await hashCanvas(list);
+    const saved = appState.draftData().bodies.map((b) => `${b.layout}:${b.item?.name ?? ''}`).join('|');
+    // 저장한 글을 다시 읽어도 이름·정보·모양이 그대로
+    const kept = appState.draftData().bodies.map((b) => JSON.stringify([b.layout, b.item])).join();
+    appState.loadDraft();
+    const restored = kept === appState.draftData().bodies.map((b) => JSON.stringify([b.layout, b.item])).join();
+    doc.querySelector('.add-slide').click();
+    await settle(win, 400);
+    const added = layouts();
+    const base = JSON.parse(JSON.stringify(appState.draftData()));
+    const job = { id: 'selftestcur', attempt: 1, createdAt: 1, status: 'queued', name: '검사', source: CURATION_TEXT, count: 'auto', tone: 'default', modern: null, needsReview: true, base: { ...base, origin: null, coverLayout: 'classic' } };
+    await autoJob.startJob(job, 'sk-selftest-dummy', () => {});
+    const made = job.draft ? `${job.draft.bodies.map((b) => `${b.layout}:${b.item.name}`).join('|')} 그림요청=${job.requests.map((r) => r.key).join()}` : job.error;
+    return `${guess} 고를수있는것=${shown} || ${auto} 확인필요=${facts} 빈이유안내=${blank} || ${picked} || 모두=${all} 사진=${photo} AI그림=${ai} 편집칸=${field} 정리장연동=${synced} || ${saved} 복원=${restored} || 추가=${added} || 자동제작 ${made}`;
+  }],
+  ['사진 찾기·붙여넣기 (가짜 응답)', async (win, doc) => {
+    const $ = (id) => doc.getElementById(id);
+    const { appState } = await loadHook(win);
+    const slot = appState.state.bodies[0];
+    slot.layout = 'basic';
+    slot.text = '검사용 본문';
+    const card = doc.querySelector(`[data-id="${slot.id}"]`);
+    const until = async (ok) => { for (let i = 0; i < 200 && !ok(); i++) await sleep(50); await settle(win, 300); };
+    const paste = async (target, text) => {
+      const d = new win.DataTransfer();
+      d.items.add(await testPng(win, 300, 200, '#1565c0'));
+      if (text) d.setData('text/plain', text);
+      const e = new win.ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true });
+      target.dispatchEvent(e);
+      await settle(win, 500);
+      return e.defaultPrevented;
+    };
+    const got = () => `${slot.image?.naturalWidth ?? '없음'}/${slot.credit || '출처없음'}/${slot.creditMark !== false}`;
+    card.querySelector('[data-act="find"]').click();
+    $('photoWeb').click();
+    $('photoRun').click();
+    await until(() => !$('photoRun').disabled);
+    const sent = win.__bodies.at(-1);
+    const items = [...doc.querySelectorAll('.photo-item')];
+    const list = `${items.length}장 ${items[0]?.textContent} 태그그대로=${items[0]?.title === '<b>굵게</b>'} 검색어=${$('photoQuery').value} 내용전달=${sent.includes('검사용 본문')} 저장안함=${sent.includes('"store":false')}`;
+    items[0].click();
+    await until(() => !$('photoDialog').open);
+    const direct = got();
+    // 다시 열면 비용 없이 지난 결과, 막힌 사진은 복사 안내 → 붙여넣기
+    const calls = win.__calls.length;
+    card.querySelector('[data-act="find"]').click();
+    doc.querySelectorAll('.photo-item')[1].click();
+    await until(() => !$('photoCopy').hidden);
+    const again = win.__calls.length === calls;
+    await paste(doc.body);
+    const pasted = `${got()} 닫힘=${!$('photoDialog').open}`;
+    // 사진을 빼면 자동 출처도 빠지고, 직접 적은 출처는 남음
+    card.querySelector('[data-act="clear"]').click();
+    await settle(win, 200);
+    const cleared = got();
+    slot.credit = '김영사';
+    card.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true }));
+    const onCard = await paste(doc.body);
+    const typed = await paste($('composeSource'), '글');
+    const own = got();
+    card.querySelector('[data-act="clear"]').click();
+    await settle(win, 200);
+    return `${list} || 바로=${direct} || 재사용=${again} 붙여넣기=${pasted} || 빼기=${cleared} || 카드에=${onCard} ${own} 글칸은그대로=${!typed} 빼도남음=${slot.credit}`;
   }],
 ];
 

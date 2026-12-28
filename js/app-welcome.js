@@ -1,13 +1,13 @@
 // 첫 화면: 작업도 키도 없는 사람에게만. 소개 한 줄 · 원문 칸 · 템플릿
 // 로고를 누르면 언제든 다시 볼 수 있음
 
-import { $, hasContent, slides, state } from './app-state.js?v=20261223101506';
-import { loadImage } from './render.js?v=20261223101506';
-import { notify } from './app-ui.js?v=20261223101506';
-import { scheduleRender } from './app-cards.js?v=20261223101506';
-import { justOpenedSample, justStartedNew, listSets, openSampleFile, startNewSet } from './app-storage.js?v=20261223101506';
-import { requireKey } from './app-key.js?v=20261223101506';
-import { SAMPLES } from './samples.js?v=20261223101506';
+import { $, hasContent, slides, state } from './app-state.js?v=20261228104439';
+import { loadImage } from './render.js?v=20261228104439';
+import { notify } from './app-ui.js?v=20261228104439';
+import { scheduleRender } from './app-cards.js?v=20261228104439';
+import { justOpenedSample, justStartedNew, listSets, openSampleFile, startNewSet } from './app-storage.js?v=20261228104439';
+import { requireKey } from './app-key.js?v=20261228104439';
+import { SAMPLES } from './samples.js?v=20261228104439';
 
 const MIN_LENGTH = 30;
 
@@ -23,15 +23,16 @@ function show(on) {
 async function make() {
   const text = $('welcomeSource').value.trim();
   const error = $('welcomeError');
-  error.hidden = [...text].length >= MIN_LENGTH;
-  if (!error.hidden) { $('welcomeSource').focus(); return; }
-  if (!(await requireKey())) return;
-  // 원문 창에서 이어서 진행 (진행 표시와 오류 안내를 그대로 씀)
+  error.hidden = Boolean(text);
+  if (!text) { $('welcomeSource').focus(); return; }
+  const short = [...text].length < MIN_LENGTH;
+  if (!short && !(await requireKey())) return;
+  // 원문 창에서 이어서 진행 (진행 표시와 오류 안내를 그대로 씀). 한두 줄뿐이면 '자료 찾아서 채우기'를 고를 수 있게 창만 엶
   $('composeSource').value = text;
   $('composeSource').dispatchEvent(new Event('input'));
   show(false);
   $('composeOpen').click();
-  $('composeRun').click();
+  if (!short) $('composeRun').click();
 }
 
 async function openSample(sample) {

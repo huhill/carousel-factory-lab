@@ -1,6 +1,6 @@
 // 원문 → 카드뉴스 구성 요청 만들기 (지시문 + 응답 형식)
 
-import { MAX_BODY_COUNT, SLIDE_LAYOUTS, TEXT_MODEL } from './config.js?v=20261223101506';
+import { MAX_BODY_COUNT, SLIDE_LAYOUTS, TEXT_MODEL } from './config.js?v=20261228104439';
 
 /** 인스타그램이 받는 해시태그 수 */
 export const MAX_HASHTAGS = 5;
@@ -60,7 +60,7 @@ export const TONES = [
 ];
 
 /** 글 유형 (AI 가 고르거나, 사용자가 원문 구성 창에서 정함) */
-export const KIND_LABELS = { story: '사건 이야기', concept: '개념·책 소개', notice: '행사·공지·제품' };
+export const KIND_LABELS = { story: '사건 이야기', concept: '개념·책 소개', notice: '행사·공지·제품', curation: '큐레이션' };
 
 const SCHEMA = {
   type: 'object',
@@ -421,8 +421,90 @@ const MODERN_RULES = [
  * @param modern  null | 'source'(원문 속 요즘 이야기로) | { story, relation, core } 사용자가 고른 요즘 이야기
  */
 export function buildComposeRequest(opts) {
+  if (opts.kind === 'curation') return buildCurationRequest(opts);
   if (opts.kind !== 'notice') return buildStoryRequest(opts);
   return buildNoticeRequest(opts);
+}
+
+// ── 큐레이션 (책·장소·물건을 골라 소개하는 목록 글) ──
+const CURATION_SYSTEM = `책, 장소, 물건을 골라 소개하는 인스타그램 큐레이터다. 원문에 있는 목록을 저장해 두고 싶은 카드로 옮긴다.
+
+[항목]
+원문이 소개하는 대상마다 item 하나. 원문 순서를 지킨다. 원문에 없는 대상은 더하지 않는다. 정해진 수보다 많으면 원문이 더 구체적으로 설명한 것을 남긴다.
+name은 책 제목, 가게 이름, 제품 이름처럼 그것을 찾을 때 쓰는 이름만. 원문 표기 그대로 쓰고 기호와 번호는 뺀다.
+reason은 처음 보는 사람에게 말하듯 건네는 소개. 원문 설명이 넉넉하면 3~4문장, 110~140자로 채우고, 짧으면 있는 만큼만 쓴다. 무엇인지(무슨 이야기, 어떤 물건)부터 밝히고, 원문에서 가장 궁금해지는 대목으로 끝맺는다. 원문의 구체적인 사실, 주장, 반전은 빠뜨리지 않고, 농담과 질문은 원문 표현 그대로 살리며, "~에 관한 이야기"로 뭉뚱그리지 않는다. "추천해요", "꼭 가 보세요"처럼 어디에나 붙는 말 대신 무엇이 어떻게 좋은지 쓴다. 항목마다 문장 모양을 다르게 한다. 원문에 설명이 없으면 빈 문자열.
+원문이 항목마다 따옴표로 된 한마디를 붙였으면 reason 첫 줄에 따옴표까지 그대로 옮기고, 줄을 바꿔 소개를 잇는다.
+써 본 사람의 느낌이나 전해 들은 말은 사실로 바꾸지 않고 누구의 말인지 남긴다. 예: "써 본 편집자는 잠이 빨리 왔대요."
+meta는 저자·출판사, 위치·영업시간, 가격처럼 찾아갈 때 필요한 짧은 정보. 가운뎃점(·)으로 잇는다. 원문이 항목마다 같은 틀로 붙인 분류(방식, 유형, 어울리는 사람)가 있으면 그 값을 짧게 맨 앞에 둔다. 원문에 없으면 빈 문자열.
+
+[제목]
+원문이 상황극, 세계관, 말장난 같은 이 목록만의 콘셉트로 쓰였으면 그 콘셉트를 살린다. title 첫 줄은 원문 제목의 핵심 표현을 글자 그대로, 둘째 줄은 무엇을 모은 목록인지. list_title과 cta도 같은 표현을 이어받고, 원문이 콘셉트로 끝맺었으면 cta는 그 마지막 말로 한다. 이때도 title 대안 2개는 다른 말로 시작한다.
+콘셉트가 없는 평범한 목록이면 원문 제목을 옮겨 적지 않고, 이 목록이 필요한 사람의 구체적인 순간이나 고른 기준을 꺼내 새로 쓴다. 고른 사람이 널리 알려진 인물이면 title에 그 이름을 앞세운다. 항목 하나의 내용만으로 title을 만들지 않는다. 무엇을 모은 목록인지는 제목만 봐도 알 수 있어야 한다. 개수를 넣으면 실제 item 수와 같아야 한다. 대안 4개는 상황, 고민, 숫자, 취향처럼 서로 다른 쪽을 건드린다.
+list_title은 전체 목록을 모은 장의 제목이다. 저장해 둔 사람이 나중에 봐도 무슨 목록인지 알 수 있게 쓴다.
+
+[끝 장과 캡션]
+cta는 저장하거나, 목록을 보고 떠오른 사람에게 보내거나, 하나를 골라 답하게 하는 한마디. 이 목록의 소재로 쓴다.
+캡션은 이 목록을 고른 기준이나 카드에 다 못 넣은 정보로 두세 문단.
+
+[근거와 형식]
+이름·수치·가격·위치·시간은 원문 그대로 지키고, 원문에 없는 평가나 정보는 쓰지 않는다. '최종 원고', '확정', 작성 날짜 같은 작업 메모는 내용이 아니니 옮기지 않고, 원고나 나레이션이라는 말도 꺼내지 않는다. 소개할 대상이 두 개보다 적으면 insufficient=true, missing에 부족한 정보 한 문장, 다른 값은 빈 문자열이나 빈 배열로 둔다.
+기본 해요체이며 요청 설정이 있으면 따른다. 지정된 JSON만 출력한다. 제목은 각각 2줄 이내, 줄당 13자 이내. reason은 따옴표 한마디를 빼고 140자 이내, meta는 30자 이내, list_title은 14자 이내. evidence는 원문에서 8~60자를 그대로 1~2개 복사한다. cta와 대안은 2줄 이내, 줄당 16자 이내. 해시태그 최대 5개.`;
+
+const CURATION_SCHEMA = (() => {
+  const { insufficient, missing, title, title_alternatives: alts, file_keyword: key, caption, hashtags } = SCHEMA.properties;
+  const str = (description) => ({ type: 'string', description });
+  const properties = {
+    insufficient,
+    missing,
+    items: {
+      type: 'array',
+      description: '소개하는 항목',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['evidence', 'name', 'reason', 'meta'],
+        properties: {
+          evidence: { type: 'array', description: '이 항목의 근거가 되는 원문 구절 1~2개. 원문에서 8~60자를 그대로 복사', items: { type: 'string' } },
+          name: str('항목 이름'),
+          reason: str('무엇인지 + 원문의 구체적인 대목. 2~4문장. 원문에 설명이 없으면 빈 문자열'),
+          meta: str('저자·위치·가격 같은 짧은 정보. 원문에 없으면 빈 문자열'),
+        },
+      },
+    },
+    title,
+    title_alternatives: { ...alts, description: 'title 과 다른 쪽을 건드리는 후보 4개' },
+    list_title: str('전체 목록을 모은 장의 제목'),
+    file_keyword: key,
+    cta: str('마지막 장 한마디. 2줄 이내, 줄당 16자 이내. 줄을 나눌 곳에 \\n'),
+    cta_alternatives: { type: 'array', description: '다른 방식으로 끝내는 후보 2개. 각각 2줄 이내, 줄당 16자 이내', items: { type: 'string' } },
+    caption,
+    hashtags,
+  };
+  return { type: 'object', additionalProperties: false, required: Object.keys(properties), properties };
+})();
+const CURATION_SCHEMA_WITH_PALETTE = { ...CURATION_SCHEMA, required: [...CURATION_SCHEMA.required, 'palette'], properties: { ...CURATION_SCHEMA.properties, palette: PALETTE } };
+
+/** 정리 장 한 장을 뺀 항목 수 */
+const itemLimit = (slideCount) => Math.max(1, (slideCount === 'auto' ? MAX_BODY_COUNT : slideCount) - 1);
+
+function buildCurationRequest({ source, slideCount, tone, withPalette = false }) {
+  const t = TONES.find((x) => x.id === tone);
+  return {
+    instructions: CURATION_SYSTEM,
+    input: `[원문]\n${source.trim()}\n\n[이번 요청 설정]\n항목 최대 ${itemLimit(slideCount)}개.\n${!t || t.id === 'default' ? '기본 해요체.' : `말투: ${t.guide}`}`,
+    schemaName: 'curation',
+    schema: withPalette ? CURATION_SCHEMA_WITH_PALETTE : CURATION_SCHEMA,
+  };
+}
+
+/** 큐레이션 응답(items)을 다른 글과 같은 장 목록(slides)으로. 끝에 정리 장을 붙임 */
+export function curationToSlides(data, { slideCount }) {
+  if (!Array.isArray(data?.items)) return data;
+  const { items, list_title: listTitle, ...rest } = data;
+  const slides = items.filter((it) => it?.name?.trim()).slice(0, itemLimit(slideCount))
+    .map((it) => ({ layout: 'curA', text: it.reason, name: it.name, meta: it.meta, evidence: it.evidence }));
+  if (slides.length > 1) slides.push({ layout: 'curList', text: (listTitle || data.title || '').trim() });
+  return { ...rest, kind: 'curation', slides };
 }
 
 /** 행사·공지·제품 글: 예전 지시문 그대로 (일정 장, 신청 안내 규칙이 있음) */
@@ -568,7 +650,7 @@ function fitLayout(layout, text) {
  * @param {object} result normalizeComposition 결과
  * @param {'compose'|'auto'} route 원문으로 구성 / 자동 제작
  */
-export function makeOrigin(result, { source, ...settings }, { route, effort }) {
+export function makeOrigin(result, { source, research = null, ...settings }, { route, effort }) {
   return JSON.parse(JSON.stringify({
     at: Date.now(),
     route,
@@ -577,6 +659,7 @@ export function makeOrigin(result, { source, ...settings }, { route, effort }) {
     effort,
     settings,
     source,
+    ...(research ? { research } : {}), // 자료 찾아서 채우기: 처음 적은 짧은 글 + 문단별 출처
     result,
   }));
 }
@@ -594,8 +677,9 @@ export function normalizeComposition(data) {
       rows: (sl.rows ?? []).map((r) => ({ label: (r.label ?? '').trim(), value: (r.value ?? '').trim() }))
         .filter((r) => r.label || r.value),
       captions: (sl.captions ?? []).map((c) => c.trim()).filter(Boolean),
+      ...(sl.name != null ? { name: String(sl.name).trim(), meta: String(sl.meta ?? '').trim() } : {}),
     }))
-    .filter((sl) => (sl.layout === 'schedule' ? sl.rows.length : sl.text))
+    .filter((sl) => (sl.layout === 'schedule' ? sl.rows.length : sl.text || sl.name))
     .slice(0, MAX_BODY_COUNT);
   const hashtags = (data.hashtags ?? [])
     .map((h) => h.trim().replace(/\s+/g, ''))

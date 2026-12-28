@@ -1,30 +1,32 @@
 // AI 이미지 생성 · 예상/실제 비용 · 톤 기준 표시 · 로딩 화면
 
-import { BRAND, CUTOUT_STYLE, IMAGE_STYLES } from './config.js?v=20261223101506';
-import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, getSpend, recordUsage } from './pricing.js?v=20261223101506';
-import { getProvider } from './providers/index.js?v=20261223101506';
-import { removeGreen } from './cutout.js?v=20261223101506';
-import { markPixel } from './pixel.js?v=20261223101506';
-import { buildImagePrompt, imageShapeFor, PIXEL_SHOTS, SHOTS } from './prompt.js?v=20261223101506';
-import { loadImage, plainText } from './render.js?v=20261223101506';
-import { ensurePhotoNote, photoNote } from './photo-note.js?v=20261223101506';
-import { extractPalette } from './palette.js?v=20261223101506';
-import { drawLettering, letteringCost, needsLettering, planCover } from './app-typo.js?v=20261223101506';
-import { $, CENTER, currentModel, currentSize, hasContent, isCutLayout, isUploaded, pictureLayout, slides, spotColor, state, toneBase, usesImage } from './app-state.js?v=20261223101506';
-import { hideNotice, notify } from './app-ui.js?v=20261223101506';
-import { requireKey } from './app-key.js?v=20261223101506';
-import { scheduleRender } from './app-cards.js?v=20261223101506';
-import { downloadZip } from './app-export.js?v=20261223101506';
+import { BRAND, CUTOUT_STYLE, IMAGE_STYLES } from './config.js?v=20261228104439';
+import { addSpend, costFromUsage, estimateCost, formatKrw, formatUsd, getSpend, recordUsage } from './pricing.js?v=20261228104439';
+import { getProvider } from './providers/index.js?v=20261228104439';
+import { removeGreen } from './cutout.js?v=20261228104439';
+import { markPixel } from './pixel.js?v=20261228104439';
+import { buildImagePrompt, imageShapeFor, PIXEL_SHOTS, SHOTS } from './prompt.js?v=20261228104439';
+import { loadImage, plainText } from './render.js?v=20261228104439';
+import { ensurePhotoNote, photoNote } from './photo-note.js?v=20261228104439';
+import { extractPalette } from './palette.js?v=20261228104439';
+import { hasTypo } from './cover-look.js?v=20261228104439';
+import { drawLettering, letteringCost, needsLettering, planCover } from './app-typo.js?v=20261228104439';
+import { $, CENTER, currentModel, currentSize, hasContent, isCutLayout, isUploaded, drawsImage, pictureLayout, slides, spotColor, state, storyText, toneBase, usesImage } from './app-state.js?v=20261228104439';
+import { hideNotice, notify } from './app-ui.js?v=20261228104439';
+import { requireKey } from './app-key.js?v=20261228104439';
+import { dropAutoCredit } from './app-media.js?v=20261228104439';
+import { scheduleRender } from './app-cards.js?v=20261228104439';
+import { downloadZip } from './app-export.js?v=20261228104439';
 
 // ── 이미지 생성 ─────────────────────────────────
 
 export function pendingSlides() {
-  return slides().filter((s) => usesImage(s) && hasContent(s) && (!s.slot.image || needsLettering(s)));
+  return slides().filter((s) => drawsImage(s) && hasContent(s) && (!s.slot.image || needsLettering(s)));
 }
 
 /** '전부 다시 그리기' 대상: 그림을 쓰는 장 전부 (직접 넣은 사진은 그대로 둠) */
 export function redrawSlides() {
-  return slides().filter((s) => usesImage(s) && hasContent(s) && !isUploaded(s));
+  return slides().filter((s) => drawsImage(s) && hasContent(s) && !isUploaded(s));
 }
 
 const hasAiImage = () => slides().some((s) => usesImage(s) && s.slot.image && s.slot.source === 'ai');
@@ -177,7 +179,7 @@ export async function generate(targets, { redraw = false, all = false } = {}) {
   }
 
   state.busy = false;
-  const failed = targets.filter((s) => s.slot.status === 'error' || (s.layout === 'typo' && s.slot.letterStatus === 'error'));
+  const failed = targets.filter((s) => s.slot.status === 'error' || (hasTypo(s) && s.slot.letterStatus === 'error'));
   if (failed.length) notify(`${failed.length}장 생성에 실패했습니다. 카드의 메시지를 확인하세요.`, 'error');
   else if (noteFailed) notify('톤 기준 사진의 특징을 읽지 못해 색감만 반영했습니다.');
   scheduleRender();
@@ -260,7 +262,7 @@ async function drawPicture(provider, slide, width, height) {
     layout: pictureLayout(slide, cutCover),
     title: plainText(state.title),
     text: slide.kind === 'body' ? plainText(slot.text) : '',
-    bodies: state.bodies.map((b) => plainText(b.text)),
+    bodies: state.bodies.map((b) => plainText(storyText(b))),
     style: (isPlainCover(slide) ? CUTOUT_STYLE : style.text).replace('{accent}', spotColor()),
     pixel: Boolean(style.pixel),
     mono: Boolean(style.mono),
@@ -293,6 +295,7 @@ async function drawPicture(provider, slide, width, height) {
     if (!slot.image || slot.source !== 'ai') slot.aiAt = Date.now();
     slot.image = image;
     slot.source = 'ai';
+    dropAutoCredit(slot);
     slot.focus = CENTER();
     slot.status = 'done';
 

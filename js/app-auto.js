@@ -1,16 +1,17 @@
 // 자동 제작 화면: 원문 여러 개 → 세트마다 글은 바로, 그림은 배치(반값)로 맡기고, 완성되면 보관함에 넣습니다.
 
-import { COVER_LAYOUTS, IMAGE_STYLES, MAX_BODY_COUNT } from './config.js?v=20261223101506';
-import { TONES } from './compose.js?v=20261223101506';
-import { formatKrw } from './pricing.js?v=20261223101506';
-import { cancelBatch } from './providers/openai-batch.js?v=20261223101506';
-import { $, draftData, saveDraft, state, store } from './app-state.js?v=20261223101506';
-import { notify } from './app-ui.js?v=20261223101506';
-import { requireKey } from './app-key.js?v=20261223101506';
-import { updateActions } from './app-generate.js?v=20261223101506';
-import { deleteJob, endReview, getJob, listJobs, openReview, openSet, reviewJobId, saveJob } from './app-storage.js?v=20261223101506';
-import { approveJob, checkJob, estimateSet, startJob } from './auto-job.js?v=20261223101506';
-import { cleanLinks, emptyLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223101506';
+import { COVER_LAYOUTS, IMAGE_STYLES, MAX_BODY_COUNT } from './config.js?v=20261228104439';
+import { canTypo, coverChoice, normalizeLook, readChoice } from './cover-look.js?v=20261228104439';
+import { TONES } from './compose.js?v=20261228104439';
+import { formatKrw } from './pricing.js?v=20261228104439';
+import { cancelBatch } from './providers/openai-batch.js?v=20261228104439';
+import { $, draftData, saveDraft, state, store } from './app-state.js?v=20261228104439';
+import { notify } from './app-ui.js?v=20261228104439';
+import { requireKey } from './app-key.js?v=20261228104439';
+import { updateActions } from './app-generate.js?v=20261228104439';
+import { deleteJob, endReview, getJob, listJobs, openReview, openSet, reviewJobId, saveJob } from './app-storage.js?v=20261228104439';
+import { approveJob, checkJob, estimateSet, startJob } from './auto-job.js?v=20261228104439';
+import { cleanLinks, emptyLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228104439';
 
 const MAX_SOURCES = 10;
 const MIN_LENGTH = 30;
@@ -42,7 +43,7 @@ function defaults(prev) {
     modern: false,
     count: 'auto',
     tone: TONES[0].id,
-    cover: state.cover.layout,
+    cover: valid(COVERS, coverChoice(state.cover.layout, state.cover.look), 'classic'),
     style: (IMAGE_STYLES.find((st) => st.id === state.settings.imageStyle) ?? IMAGE_STYLES[0]).id,
   };
 }
@@ -56,7 +57,7 @@ function clean(src) {
     links: cleanLinks(src.links),
     count: src.count === 'auto' || (Number(src.count) >= 2 && Number(src.count) <= MAX_BODY_COUNT) ? String(src.count) : 'auto',
     tone: valid(TONES, src.tone, d.tone),
-    cover: valid(COVER_LAYOUTS.filter((l) => !l.hidden), src.cover, d.cover),
+    cover: valid(COVERS, coverChoice(src.cover), d.cover),
     style: valid(IMAGE_STYLES, src.style, d.style),
   };
 }
@@ -65,6 +66,10 @@ const saveSources = () => store.set(SOURCES_KEY, JSON.stringify(sources));
 const isReady = (src) => [...src.text.trim()].length >= MIN_LENGTH;
 const ready = () => sources.filter(isReady);
 const bodyCount = (src) => (src.count === 'auto' ? 5 : Number(src.count));
+
+/** 썸네일 메뉴: 기본형·상단 띠는 타이포그래피를 켠 것도 따로 고를 수 있게 */
+const COVERS = COVER_LAYOUTS.filter((l) => !l.hidden)
+  .flatMap((l) => (canTypo(l.id) ? [l, { id: `${l.id}+typo`, label: `${l.label} + 타이포그래피` }] : [l]));
 
 const FIELDS = [
   ['count', '본문 장 수'],
@@ -131,8 +136,9 @@ function renderSources() {
 function baseDraft(src) {
   const draft = JSON.parse(JSON.stringify(draftData()));
   draft.settings.imageStyle = src.style;
+  const { layout, typo } = readChoice(src.cover);
   return {
-    ...draft, origin: null, coverLayout: src.cover, coverSeed: 0, coverPhotoColor: false, coverCredit: '', coverCreditMark: true, coverSubtitle: '', coverTypo: null, ctaLayout: 'logo',
+    ...draft, origin: null, coverLayout: layout, coverLook: { ...normalizeLook(draft.coverLook), typo }, coverSeed: 0, coverPhotoColor: false, coverCredit: '', coverCreditMark: true, coverSubtitle: '', coverTypo: null, ctaLayout: 'logo',
   };
 }
 
@@ -275,7 +281,7 @@ const ACTIONS = {
   retry: { label: '이어서 하기', run: async (job) => { if (await requireKey()) await run([job.id]); } },
   edit: { label: '원문 고치기', run: async (job) => {
     if (sources.length >= MAX_SOURCES) return notify(`원문 칸이 가득 찼습니다(최대 ${MAX_SOURCES}개).`, 'error');
-    const setting = clean({ count: job.count, tone: job.tone, cover: job.base?.coverLayout, style: job.base?.settings?.imageStyle, modern: Boolean(job.modern) });
+    const setting = clean({ count: job.count, tone: job.tone, cover: coverChoice(job.base?.coverLayout, job.base?.coverLook), style: job.base?.settings?.imageStyle, modern: Boolean(job.modern) });
     sources = [...sources.filter((s) => s.text.trim()), { ...setting, text: job.source }];
     saveSources();
     await deleteJob(job.id);
@@ -341,7 +347,7 @@ export function initAuto() {
     count: '<option value="auto">자동 (내용에 맞게)</option>'
       + Array.from({ length: MAX_BODY_COUNT - 1 }, (_, i) => `<option value="${i + 2}">${i + 2}장</option>`).join(''),
     tone: list(TONES),
-    cover: list(COVER_LAYOUTS.filter((l) => !l.hidden)),
+    cover: list(COVERS),
     style: list(IMAGE_STYLES),
   };
   let saved = [];

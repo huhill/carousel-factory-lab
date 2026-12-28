@@ -1,19 +1,21 @@
 // 원문으로 구성 · 인스타 캡션
 
-import { endSample } from './app-storage.js?v=20261223101506';
-import { normalizeTypo } from './lettering.js?v=20261223101506';
-import { loadSavedLogo } from './app-logo.js?v=20261223101506';
-import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261223101506';
-import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261223101506';
-import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261223101506';
-import { resolveKind } from './notice.js?v=20261223101506';
-import { composeOnce } from './compose-check.js?v=20261223101506';
-import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261223101506';
-import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261223101506';
-import { $, CENTER, checkedText, makeBody, saveDraft, slides, state } from './app-state.js?v=20261223101506';
-import { changed, notify } from './app-ui.js?v=20261223101506';
-import { requireKey } from './app-key.js?v=20261223101506';
-import { updateActions } from './app-generate.js?v=20261223101506';
+import { endSample } from './app-storage.js?v=20261228104439';
+import { normalizeTypo } from './lettering.js?v=20261228104439';
+import { loadSavedLogo } from './app-logo.js?v=20261228104439';
+import { MAX_BODY_COUNT, TEXT_EFFORTS, TEXT_MODEL } from './config.js?v=20261228104439';
+import { addSpend, formatKrw, formatUsd } from './pricing.js?v=20261228104439';
+import { KIND_LABELS, makeOrigin, modernBlock, normalizeComposition, TONES } from './compose.js?v=20261228104439';
+import { resolveKind } from './notice.js?v=20261228104439';
+import { composeOnce } from './compose-check.js?v=20261228104439';
+import { emptyLinks, fetchLinks, hasChoice, pickedModern, renderPicker } from './modern-picker.js?v=20261228104439';
+import { issueText, liveIssues, makeChecker, SHORT_TEXT } from './fact-check.js?v=20261228104439';
+import { $, CENTER, checkedText, isItemLayout, makeBody, saveDraft, slides, state } from './app-state.js?v=20261228104439';
+import { changed, notify } from './app-ui.js?v=20261228104439';
+import { lookFrom } from './cover-look.js?v=20261228104439';
+import { requireKey } from './app-key.js?v=20261228104439';
+import { updateActions } from './app-generate.js?v=20261228104439';
+import { initExpand, researchRecord, updateExpand } from './app-expand.js?v=20261228104439';
 
 // ── 시작 ───────────────────────────────────────
 
@@ -25,8 +27,9 @@ export function initCompose() {
     + Array.from({ length: MAX_BODY_COUNT - 1 }, (_, i) => i + 2)
       .map((n) => `<option value="${n}">${n}장</option>`).join('');
   $('composeTone').innerHTML = TONES.map((t) => `<option value="${t.id}">${t.label}</option>`).join('');
-  // 자동: 행사·공지 글이면 공지 지시문(일정 장 있음), 나머지는 이야기 지시문
-  $('composeKind').innerHTML = `<option value="auto">자동 (내용에 맞게)</option><option value="story">이야기</option><option value="notice">${KIND_LABELS.notice}</option>`;
+  // 자동: 골라 소개하는 목록 글이면 큐레이션, 행사·공지 글이면 공지 지시문(일정 장 있음), 나머지는 이야기 지시문
+  $('composeKind').innerHTML = `<option value="auto">자동 (내용에 맞게)</option><option value="story">이야기</option><option value="notice">${KIND_LABELS.notice}</option>`
+    + `<option value="curation">${KIND_LABELS.curation}</option>`;
   $('composeEffort').innerHTML = TEXT_EFFORTS.map((e) => `<option value="${e.id}">${e.label}</option>`).join('');
   $('composeEffort').value = state.settings.composeEffort ?? TEXT_MODEL.reasoning;
   $('composeEffort').addEventListener('change', () => { state.settings.composeEffort = $('composeEffort').value; saveDraft(); });
@@ -44,12 +47,14 @@ export function initCompose() {
   });
   $('composeClose').addEventListener('click', () => dialog.close());
   $('composeRun').addEventListener('click', runCompose);
+  initExpand({ showError, onChange: () => { updateLength(); updateActions(); if (hasChoice(links)) resetLinks(); } });
 }
 
 const updateLength = () => {
   const { source, kind, allowSchedule } = readOpts();
-  const how = kind !== 'notice' ? '' : ` · 행사·공지 글로 만들어요${allowSchedule ? ' (일정 정보가 있으면 일정 장도 함께)' : ''}`;
+  const how = kind === 'curation' ? ` · 큐레이션으로 만들어요 (항목마다 한 장 + 정리 장)` : kind !== 'notice' ? '' : ` · 행사·공지 글로 만들어요${allowSchedule ? ' (일정 정보가 있으면 일정 장도 함께)' : ''}`;
   $('composeLength').textContent = `${[...source].length.toLocaleString('ko-KR')}자${how}`;
+  updateExpand();
 };
 const showError = (text) => { $('composeError').textContent = text; $('composeError').hidden = false; };
 const spendText = (usd) => (usd != null ? ` (이번 요청 비용 ${formatKrw(usd)})` : '');
@@ -64,16 +69,17 @@ function readOpts() {
     tone: $('composeTone').value,
     allowSchedule: $('composeSchedule').checked,
     modern,
+    research: researchRecord(),
     kind: resolveKind($('composeKind').value, source, modern),
   };
 }
 
-const hasCardText = () => state.title.trim() || state.bodies.some((b) => b.text.trim() || b.schedule.rows.some((r) => r.value.trim()));
+const hasCardText = () => state.title.trim() || state.bodies.some((b) => b.text.trim() || b.item.name.trim() || b.schedule.rows.some((r) => r.value.trim()));
 
 export async function runCompose() {
   $('composeError').hidden = true;
   const source = $('composeSource').value.trim();
-  if ([...source].length < 30) return showError('원문을 30자 이상 붙여넣어 주세요.');
+  if ([...source].length < 30) return showError('원문이 너무 짧아요. 30자 이상 붙여넣거나 ‘자료 찾아서 채우기’를 눌러 주세요.');
   if (!(await requireKey())) return;
 
   const btn = $('composeRun');
@@ -110,7 +116,6 @@ export async function runCompose() {
   }
 }
 
-/** 받은 글을 카드에 반영하고 알림 */
 /** 열려 있는 템플릿의 본문 형식 (글 장이 모두 이미지 강조형이면 내 글도 그렇게) */
 function templateLook() {
   const texts = state.bodies.filter((b) => b.layout !== 'schedule');
@@ -118,31 +123,37 @@ function templateLook() {
   return { layout: texts.length && texts.every((b) => b.layout === 'image') ? 'image' : 'basic', textPos, textStyle };
 }
 
+/** 받은 글을 카드에 반영하고 알림 */
 function finishCompose(data, opts, usd, effort) {
   const result = normalizeComposition(data);
   // 원문 정보가 부족하면 카드는 그대로 두고 창에서 안내만
   if (result.insufficient || !result.slides.length) {
-    throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'}`);
+    throw new Error(`원문 정보가 부족해 카드를 만들지 않았어요. ${result.missing || '기사, 보도자료, 메모처럼 구체적인 내용이 담긴 글을 더 붙여넣어 주세요.'} 글이 짧다면 ‘자료 찾아서 채우기’를 써 보세요.`);
   }
   state.origin = makeOrigin(result, opts, { route: 'compose', effort });
   // 템플릿 위에 내 글을 넣으면 디자인(글꼴·색·톤·표지와 본문 형식)만 남기고 그림·로고는 비움
   const look = endSample() ? templateLook() : null;
   if (look) {
+    const { layout, look: opt } = state.cover;
     Object.assign(state.cover, {
+      // 메뉴에서 뺀 예전 형식은 같은 모양의 기본형 옵션으로
+      layout: layout === 'center' || layout === 'typo' ? 'classic' : layout, look: lookFrom(layout, opt, true),
       image: null, source: null, status: 'idle', isBase: false, focus: CENTER(), stickers: [], lettering: null, letterStatus: 'idle', credit: '', subtitle: '',
       typo: normalizeTypo({ style: state.cover.typo.style, dark: state.cover.typo.dark, shade: state.cover.typo.shade }),
     });
     if (look.layout === 'image') result.slides.forEach((sl) => { if (sl.layout === 'basic') sl.layout = 'image'; });
     loadSavedLogo().then(changed);
   }
-  const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : '';
+  const table = result.slides.some((sl) => sl.layout === 'schedule') ? ' 일정 장도 넣었어요.' : opts.kind === 'curation' ? ' 항목 사진은 카드에 직접 넣어 주세요.' : '';
+  const blank = opts.kind === 'curation' ? result.slides.filter((sl) => sl.name && !sl.text.trim()).map((sl) => sl.name) : [];
+  const empty = blank.length ? ` 원문에 설명이 없는 항목은 이유를 비워 뒀어요: ${blank.join(', ')}.` : '';
   const flagged = applyComposition(result, opts.source + modernBlock(opts.modern));
   if (look) state.bodies.forEach((b) => Object.assign(b, { textPos: look.textPos, textStyle: look.textStyle }));
   const count = opts.slideCount;
   const fewer = count !== 'auto' && result.slides.length < count
     ? ` 원문 내용에 맞춰 본문을 ${count}장 대신 ${result.slides.length}장으로 줄였어요.` : '';
   const review = flagged ? ` '확인 필요' 표시가 ${flagged}곳 있으니 원문과 비교해 보세요.` : '';
-  notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다.${usd != null ? ` (실사용 ${formatUsd(usd)} · ${formatKrw(usd)})` : ''} 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${table}${fewer}${review}`);
+  notify(`카드 ${result.slides.length + 2}장과 캡션을 만들었습니다.${usd != null ? ` (실사용 ${formatUsd(usd)} · ${formatKrw(usd)})` : ''} 글자를 눌러 다듬은 뒤 이미지를 생성하세요.${table}${empty}${fewer}${review}`);
   $('composeDialog').close();
 }
 
@@ -173,16 +184,20 @@ function renderLinks() {
 
 /** AI 가 준 글을 원문과 대조해 장마다 확인할 곳을 찾음 (화면은 바꾸지 않음) */
 export function checkComposition(result, source = '') {
-  const check = source ? makeChecker(source) : () => [];
+  // 큐레이션의 '책 5권'처럼 항목을 센 숫자는 원문에 없어도 됨
+  const picks = String(result.slides.filter((sl) => isItemLayout(sl.layout)).length || '');
+  const compare = source ? makeChecker(source) : () => [];
+  const check = (...args) => compare(...args).filter((i) => !(picks && i.type === 'number' && i.value === picks));
   const titleAlts = [...new Set([result.title, ...(result.titleAlternatives ?? [])].filter(Boolean))];
   const ctaAlts = result.cta ? [...new Set([result.cta, ...(result.ctaAlternatives ?? [])])] : [];
   return {
     titleAlts,
     ctaAlts,
     bodies: result.slides.map((sl) => {
-      const text = checkedText({ kind: 'body', layout: sl.layout, text: sl.text, schedule: { rows: sl.rows, captions: sl.captions.join('\n') } });
+      const text = checkedText({ kind: 'body', layout: sl.layout, text: sl.text, item: { name: sl.name ?? '', meta: sl.meta ?? '' }, schedule: { rows: sl.rows, captions: sl.captions.join('\n') } });
+      if (sl.layout === 'curList') return check(text);
       const issues = check(text, sl.evidence);
-      return sl.layout !== 'schedule' && [...sl.text].length < SHORT_TEXT ? [...issues, { type: 'short', value: '' }] : issues;
+      return sl.layout !== 'schedule' && !isItemLayout(sl.layout) && [...sl.text].length < SHORT_TEXT ? [...issues, { type: 'short', value: '' }] : issues;
     }),
     // 후보를 바꿔 끼워도 그 타이틀에 있는 문제만 보이도록 후보 전체를 한꺼번에 검사
     cover: titleAlts.flatMap((t) => check(t)),
@@ -203,7 +218,7 @@ export function applyComposition(result, source = '') {
   state.ctaAlts = check.ctaAlts;
   state.bodies = result.slides.map((sl) => makeBody(sl.text, sl.layout, sl.layout === 'schedule'
     ? { rows: sl.rows, captions: sl.captions.join('\n') }
-    : null));
+    : null, '', sl));
   state.bodies.forEach((b, i) => { b.check = check.bodies[i]; });
   state.cover.check = check.cover;
   state.ctaSlot.check = check.cta;

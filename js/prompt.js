@@ -20,10 +20,16 @@ const COVER_HINTS = {
   band: 'Wide landscape composition. The headline sits in a separate color band above the image, so the full image stays visible.',
   box: 'A text box will cover the center of the image, so place the main subject toward the edges and keep the center simple.',
   split: 'Wide landscape composition. The headline sits on a separate color panel below the image, so the full image stays visible.',
+  classicTop: 'Keep the upper third of the frame darker and calm so a headline can be overlaid there.',
+  classicMiddle: 'A large headline will be overlaid across the middle of the frame, so keep the center calm and uncluttered and place the main interest above and below it.',
   // 타이포그래피: 위쪽 절반에 AI 가 그린 제목 글자가 올라감
   typo: 'Large hand-lettered title art will be pasted over the top 45 percent of the frame. Keep that area a plain, calm, evenly lit background '
     + 'with nothing important in it (a wall, sky or empty space of one quiet tone). Place the main subject in the lower part, very large and expressive, filling the frame from edge to edge '
     + 'and from the bottom up to just below the middle, with no empty band under the title area.',
+  typoMiddle: 'Large hand-lettered title art will be pasted across the middle 45 percent of the frame. Keep that band plain and calm with nothing important in it, '
+    + 'and place the main interest in the upper and lower parts.',
+  typoBottom: 'Large hand-lettered title art will be pasted over the bottom 45 percent of the frame. Keep that area plain and calm with nothing important in it. '
+    + 'Place the main subject in the upper part, large and expressive, with no empty band above it.',
   // 타이포그래피 '꽉 채움': 오려낸 주인공이 글자 앞에 섬
   typofill: 'The subject will be cut out and placed in front of huge poster lettering. Show one single iconic main subject from the story, complete and not cropped, '
     + 'with a strong, simple, instantly recognizable silhouette, standing upright and filling most of the frame. '

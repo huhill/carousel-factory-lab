@@ -126,6 +126,18 @@ export const SLIDE_LAYOUTS = [
   { id: 'schedule', label: '일정 공지', limit: null, hint: '항목·일정 표 + 캡션 · AI 이미지 없음', noImage: true },
   // 원문 구성(AI)은 이 형식을 고르지 않음 (manual: true)
   { id: 'image', label: '이미지 강조형', limit: 80, hint: '이미지가 꽉 차고 글자는 위·가운데·아래에', manual: true },
+  // 큐레이션: 한 장에 항목 하나 (번호·사진·이름·이유·정보). photoOnly = AI 그림 없이 직접 넣은 사진만
+  // 새로 고를 수 있는 모양은 A 하나. B·C 는 예전에 만든 카드를 열 때만 씀 (hidden)
+  { id: 'curA', label: '큐레이션', limit: null, hint: '큰 사진 + 번호·이름·이유', manual: true, photoOnly: true, item: true },
+  { id: 'curB', label: '큐레이션 B', limit: null, hint: '포인트 색 바탕 + 큰 번호', hidden: true, manual: true, photoOnly: true, item: true },
+  { id: 'curC', label: '큐레이션 C', limit: null, hint: '큰 이름 + 목차', hidden: true, manual: true, photoOnly: true, item: true },
+  { id: 'curList', label: '큐레이션 정리', limit: null, hint: '항목 전체 목록 (자동으로 채워짐)', manual: true, noImage: true },
+];
+/** 큐레이션 항목 장에서 사진을 놓는 방법 */
+export const ITEM_FITS = [
+  { id: 'auto', label: '사진 자동' },          // 배경 없는 PNG·세로 사진은 통째로, 나머지는 꽉 차게
+  { id: 'cover', label: '사진 꽉 차게' },
+  { id: 'contain', label: '사진 전체 보기' },
 ];
 // 이미지 강조형 글자 위치·처리
 export const IMAGE_TEXT_POS = [
@@ -146,13 +158,13 @@ export const CTA_LAYOUTS = [
 ];
 
 export const COVER_LAYOUTS = [
-  { id: 'classic', label: '기본형' },        // 사진 전체 + 하단 어둡게 + 아래쪽 제목
-  { id: 'center', label: '중앙 큰 제목' },   // 사진 전체에 고른 덮개 + 가운데 큰 제목
+  { id: 'classic', label: '기본형' },        // 사진 전체 + 제목. 자리·어두운 배경은 cover-look.js
   { id: 'band', label: '상단 띠' },          // 위쪽 색 띠 안에 제목 + 아래 사진
   // hidden: 새로 고르는 메뉴에서는 숨김. 이미 이 형식으로 저장한 작업은 그대로 그려짐
+  { id: 'center', label: '중앙 큰 제목', hidden: true },   // 기본형 '제목 중간 + 전체 채우기'로 합침
+  { id: 'typo', label: '타이포그래피', hidden: true },     // 기본형·상단 띠의 타이포그래피 버튼으로 합침
   { id: 'box', label: '박스', hidden: true },              // 사진 위에 띄운 색 박스 안에 제목
   { id: 'split', label: '반쪽 색면', hidden: true },       // 위 사진 + 아래 색 면 위 제목
-  { id: 'typo', label: '타이포그래피' },     // AI 가 그린 제목 글자 + 그림
   { id: 'collage', label: '콜라주' },        // 포인트 색 도형 + 오려낸 주인공 + 제목 조각
 ];
 

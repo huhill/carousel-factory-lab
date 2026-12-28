@@ -1,12 +1,13 @@
 // 카드: 그리기 · 상태 표시 · 카드 위 글자 편집 · 사진 위치/크기 조정
 
-import { issueText, liveIssues } from './fact-check.js?v=20261223101506';
-import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, SLIDE_LAYOUTS } from './config.js?v=20261223101506';
-import { formatKrw, formatUsd } from './pricing.js?v=20261223101506';
-import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261223101506';
-import { loadGlyphs } from './fonts.js?v=20261223101506';
-import { COLLAGE_FONTS } from './collage.js?v=20261223101506';
-import { isPixel } from './pixel.js?v=20261223101506';
+import { issueText, liveIssues } from './fact-check.js?v=20261228104439';
+import { BRAND, COVER_LAYOUTS, CREDIT_FONT, CTA_LAYOUTS, IMAGE_TEXT_POS, IMAGE_TEXT_STYLES, ITEM_FITS, SLIDE_LAYOUTS } from './config.js?v=20261228104439';
+import { formatKrw, formatUsd } from './pricing.js?v=20261228104439';
+import { PLACEHOLDERS, plainText, renderSlide, ZOOM_MAX, ZOOM_MIN } from './render.js?v=20261228104439';
+import { CUR_PLACEHOLDERS } from './curation.js?v=20261228104439';
+import { loadGlyphs } from './fonts.js?v=20261228104439';
+import { COLLAGE_FONTS } from './collage.js?v=20261228104439';
+import { isPixel } from './pixel.js?v=20261228104439';
 import {
   touched,
   $,
@@ -18,6 +19,7 @@ import {
   currentSize,
   effectiveColors,
   hasContent,
+  isItemLayout,
   isTouchDevice,
   isUploaded,
   layoutById,
@@ -28,18 +30,24 @@ import {
   setToneBase,
   toneBase,
   UPSCALE_WARN,
+  drawsImage,
   usesImage,
-} from './app-state.js?v=20261223101506';
-import { changed, notify } from './app-ui.js?v=20261223101506';
-import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261223101506';
-import { hasFiles, setUploadedImage } from './app-media.js?v=20261223101506';
-import { clearLogo, setLogo } from './app-logo.js?v=20261223101506';
-import { drawStickers } from './stickers.js?v=20261223101506';
-import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261223101506';
-import { pickPiece } from './letter-paint.js?v=20261223101506';
-import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261223101506';
-import { generate, updateActions } from './app-generate.js?v=20261223101506';
-import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261223101506';
+} from './app-state.js?v=20261228104439';
+import { changed, notify } from './app-ui.js?v=20261228104439';
+import { enableReorder, getAddTile, openScheduleEditor, removeBody, setBodyLayout } from './app-slides.js?v=20261228104439';
+import { openPhotos } from './app-photos.js?v=20261228104439';
+import { dropAutoCredit, hasFiles, setUploadedImage } from './app-media.js?v=20261228104439';
+import { clearLogo, setLogo } from './app-logo.js?v=20261228104439';
+import { drawStickers } from './stickers.js?v=20261228104439';
+import { initCardStickers, positionStickerBox } from './app-stickers.js?v=20261228104439';
+import { initLetters, placeLetterBox } from './app-letters.js?v=20261228104439';
+import { drawGroups, hitLetter } from './letter-split.js?v=20261228104439';
+import { pickPiece } from './letter-paint.js?v=20261228104439';
+import { hasTypo, lookFrom } from './cover-look.js?v=20261228104439';
+import { initCoverRow, updateCoverRow } from './app-cover.js?v=20261228104439';
+import { initTypoRow, updateTypoRow } from './app-typo.js?v=20261228104439';
+import { generate, updateActions } from './app-generate.js?v=20261228104439';
+import { canvasBlob, downloadBlob, exportLabel, fileName, fileStem } from './app-export.js?v=20261228104439';
 
 // ── 미리보기 ───────────────────────────────────
 
@@ -101,6 +109,10 @@ export function createCard(slot) {
         <span class="sticker-rotate" title="끌어서 회전" aria-hidden="true">↻</span>
         <span class="sticker-handle" title="끌어서 크기" aria-hidden="true"></span>
       </div>
+      <div class="sticker-box letter-box" hidden>
+        <span class="sticker-rotate" title="끌어서 회전" aria-hidden="true">↻</span>
+        <span class="sticker-handle" title="끌어서 크기" aria-hidden="true"></span>
+      </div>
       <div class="book-hint" hidden>도서 표지 PNG를 아래 '스티커'로 붙여주세요<small>여러 권도 OK · 이 안내는 저장되지 않아요</small></div>
       <div class="overlay" hidden>생성 중…</div>
       <div class="drop-hint" aria-hidden="true">여기에 사진을 놓으세요</div>
@@ -110,6 +122,7 @@ export function createCard(slot) {
       <span class="msg" hidden></span>
       <div class="fact-row" hidden><span></span><button type="button" class="ghost icon" title="원문과 비교해 문제가 없으면 표시를 지웁니다">확인함</button></div>
       <span class="usage" hidden></span>
+      <div class="cover-row" hidden></div>
       <div class="typo-row" hidden></div>
       <label class="subtitle-row" hidden>
         <span>보조 문구</span>
@@ -144,6 +157,7 @@ export function createCard(slot) {
         <label class="button-like ghost icon" data-act="upload">
           사진 선택<input type="file" accept="image/*" hidden>
         </label>
+        <button type="button" class="ghost icon" data-act="find" title="카드 내용으로 사진을 찾아 출처와 함께 넣습니다">사진 찾기</button>
         <button type="button" class="ghost icon danger-outline" data-act="clear">사진 빼기</button>
         <button type="button" class="ghost icon" data-act="adjust">위치 조정</button>
         <label class="button-like ghost icon" data-act="sticker" title="누끼 PNG 등을 카드 위에 붙임">
@@ -155,6 +169,7 @@ export function createCard(slot) {
         <select class="photo-color imgtext-sel" aria-label="콜라주 사진 색" title="콜라주 사진 색" hidden><option value="">사진 흑백</option><option value="color">사진 컬러</option></select>
         <select class="imgtext-pos imgtext-sel" aria-label="글자 위치" title="글자 위치" hidden></select>
         <select class="imgtext-style imgtext-sel" aria-label="글자 처리" title="글자 처리" hidden></select>
+        <select class="item-fit imgtext-sel" aria-label="사진 맞춤" title="사진 맞춤" hidden></select>
       </div>
     </div>`;
   const card = {
@@ -187,13 +202,16 @@ export function createCard(slot) {
     photoColor: root.querySelector('.photo-color'),
     imgTextPos: root.querySelector('.imgtext-pos'),
     imgTextStyle: root.querySelector('.imgtext-style'),
+    itemFit: root.querySelector('.item-fit'),
     stickerBox: root.querySelector('.sticker-box'),
+    letterBox: root.querySelector('.letter-box'),
     bookHint: root.querySelector('.book-hint'),
     ctaEmptyHint: root.querySelector('.cta-empty-hint'),
     stickerRow: root.querySelector('.sticker-row'),
     stickerEffect: root.querySelector('.sticker-effect'),
     stickerLayer: root.querySelector('.sticker-layer'),
     stickerInput: root.querySelector('[data-act="sticker"] input'),
+    find: root.querySelector('[data-act="find"]'),
     clear: root.querySelector('[data-act="clear"]'),
     adjust: root.querySelector('[data-act="adjust"]'),
     adjusting: false,
@@ -209,11 +227,14 @@ export function createCard(slot) {
     save: root.querySelector('[data-act="save"]'),
   };
   const slideOf = () => slides().find((s) => s.slot.id === slot.id);
-  if (slot.id === 'cover') initTypoRow(card);
+  if (slot.id === 'cover') { initCoverRow(card); initTypoRow(card); }
   initCardStickers(card, slot, () => renderCardSoon(slot.id));
+  if (slot.id === 'cover') initLetters(card, slot, () => renderCardSoon(slot.id));
   // 이미지 강조형: 글자 위치(상단·중단·하단)와 처리(그림자·띠)
   card.imgTextPos.innerHTML = IMAGE_TEXT_POS.map((o) => `<option value="${o.id}">글자 ${o.label}</option>`).join('');
   card.imgTextStyle.innerHTML = IMAGE_TEXT_STYLES.map((o) => `<option value="${o.id}">${o.label}</option>`).join('');
+  card.itemFit.innerHTML = ITEM_FITS.map((o) => `<option value="${o.id}">${o.label}</option>`).join('');
+  card.itemFit.addEventListener('change', () => { slot.item.fit = card.itemFit.value; slot.focus = CENTER(); changed(); });
   card.baseCheck.firstElementChild.addEventListener('change', (e) => {
     setToneBase(e.target.checked ? slot : null);
     changed();
@@ -228,6 +249,7 @@ export function createCard(slot) {
   // 도구 막대 (본문 장만)
   card.layoutSel.addEventListener('change', () => {
     if (slot.id === 'cover') {
+      if (card.layoutSel.value === 'classic') slot.look = lookFrom(slot.layout, slot.look, Boolean(slot.lettering));
       slot.layout = card.layoutSel.value;
       changed();
     } else if (slot.id === 'cta') {
@@ -270,11 +292,12 @@ export function createCard(slot) {
   enableReorder(card, slot);
 
   // 카드 위에서 바로 글자 수정
-  const getText = (field) => (field === 'title' ? state.title : field === 'subtitle' ? state.cover.subtitle : field === 'cta' ? state.cta : slot.text);
+  const getText = (field) => (field === 'title' ? state.title : field === 'subtitle' ? state.cover.subtitle : field === 'cta' ? state.cta : field === 'name' || field === 'meta' ? slot.item[field] : slot.text);
   const setText = (field, value) => {
     if (field === 'title') state.title = value;
     else if (field === 'subtitle') state.cover.subtitle = value;
     else if (field === 'cta') state.cta = value;
+    else if (field === 'name' || field === 'meta') slot.item[field] = value;
     else slot.text = value;
   };
   const startEdit = (field) => {
@@ -374,6 +397,7 @@ export function createCard(slot) {
     card.fileInput.value = '';
     if (file) setUploadedImage(slot, file);
   });
+  card.find.addEventListener('click', () => openPhotos(slot));
   card.clear.addEventListener('click', () => {
     slot.image = null;
     slot.source = null;
@@ -381,6 +405,7 @@ export function createCard(slot) {
     slot.focus = CENTER();
     slot.lastUsage = null;
     slot.status = 'idle';
+    dropAutoCredit(slot);
     scheduleRender();
   });
 
@@ -406,18 +431,24 @@ export function createCard(slot) {
   // 타이포그래피 썸네일: 글자 그림을 끌어서 옮김. 글자 앞에 선 주인공 위에서는 주인공이 움직임
   const within = (pt, f) => Boolean(f && pt.x >= f.x && pt.x <= f.x + f.w && pt.y >= f.y && pt.y <= f.y + f.h);
   const onSubject = (pt) => within(pt, card.imageFrame?.subject);
-  const onLetters = (pt) => Boolean(card.letterFrame) && !card.editing && within(pt, card.letterFrame) && !onSubject(pt);
+  const onLetters = (pt) => Boolean(card.letterFrame) && !card.editing && within(pt, card.letterArea) && !onSubject(pt);
   const setTypo = (patch) => { slot.typo = { ...slot.typo, ...patch }; renderCardSoon(slot.id); };
   let letterPan = null;
   let moved = 0;
   // 조각 칠하기: 누르거나 문지른 자리의 조각을 고른 색으로. 이미 그 색인 조각에서 시작하면 원래 색으로 되돌림
-  const onPaint = (pt) => Boolean(card.painting) && !card.editing && within(pt, card.letterFrame);
+  const onPaint = (pt) => Boolean(card.painting) && !card.editing && within(pt, card.letterArea);
   let brush = null;
   const paintAt = (pt) => {
     const f = card.letterFrame;
     const img = slot.lettering;
     if (!f || !img) return;
-    const hit = pickPiece(img, (pt.x - f.x) / f.w, (pt.y - f.y) / f.h, 8 * (canvas.width / canvas.clientWidth) * (img.naturalWidth / f.w));
+    let [u, v] = [(pt.x - f.x) / f.w, (pt.y - f.y) / f.h];
+    if (slot.typo.split) { // 옮긴 글자는 처음 자리로 되돌려 찾음
+      const on = hitLetter(slot.typo.split, u, (pt.y - f.y) / f.w, 8 * (canvas.width / canvas.clientWidth) / f.w);
+      if (!on) return;
+      [u, v] = [on.x, (on.y * f.w) / f.h];
+    }
+    const hit = pickPiece(img, u, v, 8 * (canvas.width / canvas.clientWidth) * (img.naturalWidth / f.w));
     if (!hit) return;
     brush.tone ??= hit.tone; // 글자를 문지르다 테두리·그림자까지 칠하지 않게, 처음 누른 것과 원래 색이 같은 조각만
     if (hit.tone !== brush.tone) return;
@@ -637,6 +668,9 @@ export function drawCard(card, slide, width, height, fonts, exporting = false) {
   slide.slot.overflow = result.overflow;
   card.uncut = Boolean(result.uncut);
   card.letterFrame = result.letterFrame ?? null;
+  card.letterArea = result.letterArea ?? card.letterFrame;
+  placeLetterBox(card, slide.slot);
+  if (!exporting && card.letters?.fixing && card.letterFrame && slide.slot.typo.split) drawGroups(card.canvas.getContext('2d'), slide.slot.lettering, slide.slot.typo.split, card.letterFrame);
   card.imageFrame = slide.slot.image && usesImage(slide) ? result.imageFrame : null;
 }
 
@@ -698,11 +732,13 @@ export function renderCardSoon(slotId) {
 export async function prepareFonts() {
   const { title, body } = currentFonts();
   const digits = '0123456789/';
-  const titleText = state.title + state.cta + BRAND.name + PLACEHOLDERS.title + PLACEHOLDERS.cta;
+  const itemText = state.bodies.map((b) => b.item.name + b.item.meta).join('');
+  const curText = state.bodies.some((b) => b.layout.startsWith('cur')) ? `${itemText}${state.bodies.map((b) => (b.layout === 'curList' ? b.text : '')).join('')}${digits}…${Object.values(CUR_PLACEHOLDERS).join('')}` : '';
+  const titleText = curText + state.title + state.cta + BRAND.name + PLACEHOLDERS.title + PLACEHOLDERS.cta;
   const scheduleText = state.bodies
     .map((b) => b.schedule.rows.map((r) => r.label + r.value).join('') + b.schedule.captions)
     .join('');
-  const bodyText = state.bodies.map((b) => b.text).join('') + (state.ctaAccount ?? '') + (state.cover.subtitle ?? '') + scheduleText + digits + '*'
+  const bodyText = state.bodies.map((b) => b.text).join('') + (state.ctaAccount ?? '') + (state.cover.subtitle ?? '') + scheduleText + curText + digits + '*'
     + PLACEHOLDERS.body + PLACEHOLDERS.image;
   const results = await Promise.all([
     loadGlyphs(title, [title.weights.heavy, title.weights.bold], titleText),
@@ -761,19 +797,23 @@ export function updateCard(card, slide) {
     if (document.activeElement !== card.imgTextPos) card.imgTextPos.value = slot.textPos ?? 'bottom';
     if (document.activeElement !== card.imgTextStyle) card.imgTextStyle.value = slot.textStyle ?? 'shadow';
   }
-  const lettering = isCover && slide.layout === 'typo' && slot.letterStatus === 'loading';
+  card.itemFit.hidden = !(isBody && isItemLayout(slide.layout) && slot.image);
+  if (!card.itemFit.hidden && document.activeElement !== card.itemFit) card.itemFit.value = slot.item.fit;
+  const lettering = hasTypo(slide) && slot.letterStatus === 'loading';
   card.overlay.hidden = slot.status !== 'loading' && !lettering;
   card.overlay.textContent = lettering ? '글자 그리는 중…' : '생성 중…';
   const holdable = canHoldImage(slide);
   const loading = slot.status === 'loading';
-  card.regen.hidden = !usesImage(slide) || slide.kind === 'cta';
+  card.regen.hidden = !drawsImage(slide) || slide.kind === 'cta';
   card.regen.disabled = loading;
   card.regen.textContent = isUploaded(slide) ? 'AI로 바꾸기' : slot.image ? '다시 생성' : '이미지 생성';
   const uploaded = isUploaded(slide);
   card.upload.hidden = !holdable || uploaded;
   card.upload.classList.toggle('disabled', loading);
   card.fileInput.disabled = loading;
-  card.clear.hidden = !holdable || !uploaded;
+  card.find.hidden = !holdable;
+  card.find.disabled = loading;
+  card.clear.hidden = !holdable || !(uploaded || (isBody && isItemLayout(slide.layout) && slot.image));
   const base = toneBase();
   const isBase = Boolean(base && base.slot === slot);
   card.baseCheck.hidden = !canPickBase(slide);
@@ -809,13 +849,17 @@ export function updateCard(card, slide) {
     if (slide.kind === 'body' && slide.layout === 'schedule') msg = '내용이 많아 글자를 최소 크기까지 줄였습니다. 항목이나 줄 수를 줄여주세요.';
     else if (slide.kind === 'body' && slide.layout === 'emphasis') msg = '글이 길어 아래 여백을 넘었습니다. 200자 안팎이 보기 좋아요.';
     else if (slide.kind === 'body' && slide.layout === 'image') msg = '글이 길어 그림을 많이 가립니다. 80자 안팎이 보기 좋아요.';
+    else if (isBody && slide.layout === 'curList') msg = '정리 장 제목이 길어요. 조금 줄여주세요.';
+    else if (isBody && isItemLayout(slide.layout)) msg = '글이 길어 글자를 최소 크기까지 줄였습니다. 이름이나 이유를 줄이면 보기 좋아요.';
     else if (slide.kind === 'body') msg = '글이 길어 아래 여백을 넘었습니다. 문장을 조금 줄이면 보기 좋아요.';
     else if (isCover && slide.layout === 'collage') msg = '제목이 길어 조각이 작아졌습니다. 조금 줄여주세요.';
     else msg = '글이 길어 잘릴 수 있습니다.';
     cls = 'warn';
   }
+  updateCoverRow(card, slide);
   const typoMsg = updateTypoRow(card, slide);
   if (!msg && typoMsg) { msg = typoMsg; cls = slot.letterStatus === 'error' ? 'error' : 'warn'; }
+  if (!msg && isBody && isItemLayout(slide.layout) && slide.item?.name?.trim() && !slide.text.trim()) { msg = '추천 이유가 비어 있어요. 원문에 설명이 없었다면 직접 적어주세요.'; cls = 'warn'; }
   if (!msg && card.uncut) { msg = '배경이 복잡해 주인공만 오리지 못했어요. 다시 생성하거나 배경이 없는 PNG를 넣어보세요.'; cls = 'warn'; }
   card.msg.hidden = !msg;
   card.msg.textContent = msg;
