@@ -1,0 +1,8 @@
+/*
+  Supports-Loading-Mode: credentialed-prerender
+
+# js·css 주소에는 버전(?v=)이 붙으므로 한 번 받은 파일은 다시 묻지 않음
+/js/*
+  Cache-Control: public, max-age=2592000, immutable
+/css/*
+  Cache-Control: public, max-age=2592000, immutable

@@ -1,8 +1,8 @@
 // 자료 찾아서 채우기: 짧은 글 → 인터넷 검색으로 사실을 모아 카드뉴스 원문으로 늘림
 // 결과 = { parts: [{ text, sources: [{ url, title }] }], missing, usd }
 
-import { TEXT_MODEL } from './config.js?v=20261228145239';
-import { requestStructured } from './providers/openai-text.js?v=20261228145239';
+import { TEXT_MODEL } from './config.js?v=20261228170116';
+import { requestStructured } from './providers/openai-text.js?v=20261228170116';
 
 const SEARCH_USD = 0.01; // 웹 검색 1번 (2026-12 공식 가격표: 1,000번에 $10)
 const MAX_SEARCHES = 4;

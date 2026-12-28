@@ -27,7 +27,36 @@ def bump(path: pathlib.Path, pattern: re.Pattern) -> int:
     return count
 
 
+
+
+def modules(entry: pathlib.Path) -> list[str]:
+    """app.js가 불러오는 모든 파일 (가까운 순서)"""
+    found, queue = [entry], [entry]
+    while queue:
+        here = queue.pop(0)
+        for m in JS_IMPORT.finditer(here.read_text(encoding="utf-8")):
+            path = (here.parent / m.group(2)).resolve()
+            if path not in found:
+                found.append(path)
+                queue.append(path)
+    return [p.relative_to(ROOT).as_posix() for p in found[1:]]
+
+
+def write_preloads(index: pathlib.Path) -> int:
+    """index.html에 파일 목록을 적어 브라우저가 줄줄이 찾지 않고 한꺼번에 받게 함"""
+    text = index.read_text(encoding="utf-8")
+    names = modules(ROOT / "js" / "app.js")
+    lines = "\n".join(f'  <link rel="modulepreload" href="{n}">' for n in names)
+    block = f"<!-- preload:시작 (tools/bump_version.py가 채움) -->\n{lines}\n  <!-- preload:끝 -->"
+    new, count = re.subn(r"<!-- preload:시작.*?<!-- preload:끝 -->", lambda _: block, text, flags=re.S)
+    if count != 1:
+        raise SystemExit("index.html에서 preload 자리를 찾지 못했습니다")
+    index.write_text(new, encoding="utf-8", newline="")
+    return len(names)
+
+
+preloads = write_preloads(ROOT / "index.html")
 total = bump(ROOT / "index.html", HTML_ASSET)
 for js in sorted((ROOT / "js").rglob("*.js")):
     total += bump(js, JS_IMPORT)
-print(f"version {VERSION}: {total} references updated")
+print(f"version {VERSION}: {total} references updated, {preloads} preloads")

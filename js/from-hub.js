@@ -12,6 +12,11 @@
   const open = () => {
     if (done) return;
     done = true;
+    // 허브가 뒤에서 미리 열어 둔 경우에는 실제로 화면에 나올 때 걷음
+    if (document.prerendering) document.addEventListener('prerenderingchange', lift, { once: true });
+    else lift();
+  };
+  const lift = () => {
     requestAnimationFrame(() => c.add('uncover'));
     setTimeout(() => c.remove('covered', 'from-hub', 'uncover'), 1000);
   };
